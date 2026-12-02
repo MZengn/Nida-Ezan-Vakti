@@ -1,0 +1,2 @@
+-keep class com.nida.ezanvakti.EzanWidgetProvider { *; }
+-keep class androidx.work.** { *; }
