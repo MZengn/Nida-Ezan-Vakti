@@ -8,9 +8,5 @@ workflows:
         script: flutter packages pub get
       - name: Build iOS Simulator app
         script: flutter build ios --simulator --no-codesign
-      - name: Package app for App Preview
-        script: |
-          cd build/ios/iphonesimulator
-          zip -r Runner.app.zip Runner.app
     artifacts:
-      - build/ios/iphonesimulator/Runner.app.zip
+      - build/ios/iphonesimulator/*.app
