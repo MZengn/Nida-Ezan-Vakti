@@ -1,5 +1,7 @@
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,17 +9,33 @@ class BildirimServisi {
   static final FlutterLocalNotificationsPlugin plugin =
       FlutterLocalNotificationsPlugin();
 
+  static const MethodChannel _nativeChannel =
+      MethodChannel('com.nida.ezan_vakti/bildirim_widget');
+
+  static const int kaliciSayacBildirimId = 8801;
+  static const String _kaliciKanalId = 'nida_kalici_vakit_sayaci_v32';
+  static const String _kaliciKanalAdi = 'Vakit Sayaç Şeridi';
+  static const String _camiIkonAdi = 'ic_cami_siluet';
+
+  static String _dakikaIkonAdiGetir(int kalanDakika) {
+    if (kalanDakika >= 0 && kalanDakika < 60) {
+      final ikiHane = kalanDakika.toString().padLeft(2, '0');
+      return 'ic_cami_$ikiHane';
+    }
+    return _camiIkonAdi;
+  }
+
   static Future<void> baslat() async {
     if (kIsWeb) return;
 
     const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/launcher_icon');
+        AndroidInitializationSettings(_camiIkonAdi);
 
     const DarwinInitializationSettings initializationSettingsDarwin =
         DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
 
     const InitializationSettings initializationSettings = InitializationSettings(
@@ -25,22 +43,88 @@ class BildirimServisi {
       iOS: initializationSettingsDarwin,
     );
 
-    await plugin.initialize(initializationSettings);
+    try {
+      await plugin.initialize(initializationSettings);
 
-    if (Platform.isAndroid) {
-      final androidImplementation = plugin
-          .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>();
-      await androidImplementation?.requestNotificationsPermission();
-    } else if (Platform.isIOS) {
-      final iosImplementation = plugin
-          .resolvePlatformSpecificImplementation<
-              IOSFlutterLocalNotificationsPlugin>();
-      await iosImplementation?.requestPermissions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      if (Platform.isAndroid) {
+        final androidImplementation = plugin
+            .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>();
+        await androidImplementation?.requestNotificationsPermission();
+      } else if (Platform.isIOS) {
+        final iosImplementation = plugin
+            .resolvePlatformSpecificImplementation<
+                IOSFlutterLocalNotificationsPlugin>();
+        await iosImplementation?.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      }
+    } catch (e) {
+      debugPrint('BildirimServisi.baslat hatasi: $e');
+    }
+  }
+
+  static Future<void> kaliciSayacBildirimiGuncelle({
+    required String sehir,
+    required String sonrakiVakit,
+    required String kalanSure,
+    required int kalanDakika,
+    Map<String, String>? vakitSaatleri,
+    Color? widgetRengi,
+    bool bildirimlerAktif = true,
+  }) async {
+    if (kIsWeb || !Platform.isAndroid) return;
+
+    if (!bildirimlerAktif) {
+      try {
+        await plugin.cancel(kaliciSayacBildirimId);
+      } catch (_) {}
+      return;
+    }
+
+    final int guvenliDakika = kalanDakika < 0 ? 0 : kalanDakika;
+    final String aktifIkonAdi = _dakikaIkonAdiGetir(guvenliDakika);
+    final int aktifRenkArgb =
+        (widgetRengi ?? const Color(0xFFFBBF24)).toARGB32();
+
+    const siraliVakitler = [
+      'İmsak',
+      'Güneş',
+      'Öğle',
+      'İkindi',
+      'Akşam',
+      'Yatsı',
+    ];
+    final vakitKalemleri = siraliVakitler.map((v) {
+      final saat = vakitSaatleri?[v] ?? '--:--';
+      final aktifMi = v.toLowerCase() == sonrakiVakit.toLowerCase();
+      final sayacDegeri = aktifMi
+          ? (kalanSure.isNotEmpty ? kalanSure : '${guvenliDakika}dk')
+          : saat;
+      return <String, String>{
+        'ad': v,
+        'sayac': sayacDegeri,
+        'aktif': aktifMi ? '1' : '0',
+      };
+    }).toList();
+
+    try {
+      await _nativeChannel.invokeMethod('kaliciVakitBildirimiGuncelle', {
+        'bildirimId': kaliciSayacBildirimId,
+        'kanalId': _kaliciKanalId,
+        'kanalAdi': _kaliciKanalAdi,
+        'ikonAdi': aktifIkonAdi,
+        'kalanDakika': guvenliDakika,
+        'kalanSure': kalanSure,
+        'sehir': sehir,
+        'aktifVakit': sonrakiVakit,
+        'aktifRenkArgb': aktifRenkArgb,
+        'vakitler': vakitKalemleri,
+      });
+    } catch (e) {
+      debugPrint('kaliciSayacBildirimiGuncelle native hatasi: $e');
     }
   }
 
@@ -53,42 +137,48 @@ class BildirimServisi {
   }) async {
     if (kIsWeb || !bildirimlerAktif) return;
 
-    final prefs = await SharedPreferences.getInstance();
-    final bool sesAcik =
-        sesAktifOverride ?? (prefs.getBool('bildirimSesiAktif') ?? true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final bool sesAcik =
+          sesAktifOverride ?? (prefs.getBool('bildirimSesiAktif') ?? true);
 
-    final String kanalId =
-        sesAcik ? 'namaz_alarm_kanal_sesli' : 'namaz_alarm_kanal_sessiz';
-    final String kanalAdi =
-        sesAcik ? 'Namaz Alarmları (Sesli)' : 'Namaz Alarmları (Sessiz)';
+      final String kanalId =
+          sesAcik ? 'namaz_alarm_kanal_sesli' : 'namaz_alarm_kanal_sessiz';
+      final String kanalAdi =
+          sesAcik ? 'Namaz Alarmları (Sesli)' : 'Namaz Alarmları (Sessiz)';
 
-    final AndroidNotificationDetails androidPlatformChannelSpecifics =
-        AndroidNotificationDetails(
-      kanalId,
-      kanalAdi,
-      channelDescription: 'Namaz vakitlerine kalan süre ve vakit giriş uyarıları',
-      importance: Importance.max,
-      priority: Priority.high,
-      playSound: sesAcik,
-      enableVibration: true,
-    );
+      final AndroidNotificationDetails androidPlatformChannelSpecifics =
+          AndroidNotificationDetails(
+        kanalId,
+        kanalAdi,
+        channelDescription:
+            'Namaz vakitlerine kalan süre ve vakit giriş uyarıları',
+        icon: _camiIkonAdi,
+        importance: Importance.max,
+        priority: Priority.high,
+        playSound: sesAcik,
+        enableVibration: true,
+      );
 
-    final DarwinNotificationDetails iosDetay = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: sesAcik,
-    );
+      final DarwinNotificationDetails iosDetay = DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: sesAcik,
+      );
 
-    final NotificationDetails platformChannelSpecifics = NotificationDetails(
-      android: androidPlatformChannelSpecifics,
-      iOS: iosDetay,
-    );
+      final NotificationDetails platformChannelSpecifics = NotificationDetails(
+        android: androidPlatformChannelSpecifics,
+        iOS: iosDetay,
+      );
 
-    await plugin.show(
-      bildirimId,
-      '$vakitAdi Vakti Bildirimi',
-      mesaj,
-      platformChannelSpecifics,
-    );
+      await plugin.show(
+        bildirimId,
+        '$vakitAdi Vakti Bildirimi',
+        mesaj,
+        platformChannelSpecifics,
+      );
+    } catch (e) {
+      debugPrint('alarmBildirimiGonder hatasi: $e');
+    }
   }
 }
