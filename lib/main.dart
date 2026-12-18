@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'ayarlar_sayfasi.dart';
@@ -7,6 +9,7 @@ import 'ekranlar/acilis_ekrani.dart';
 import 'ekranlar/kible_pusulasi_sheet.dart';
 import 'ekranlar/sehir_secim_ekrani.dart';
 import 'servisler/bildirim_servisi.dart';
+import 'servisler/ios_bildirim_servisi.dart';
 import 'servisler/vakit_servisi.dart';
 import 'servisler/widget_servisi.dart';
 import 'veriler/uygulama_verileri.dart';
@@ -15,6 +18,9 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const AcilisGecisUygulamasi());
   unawaited(BildirimServisi.baslat());
+  if (!kIsWeb && Platform.isIOS) {
+    unawaited(IosBildirimServisi.baslat(BildirimServisi.plugin));
+  }
   unawaited(WidgetServisi.arkaPlanGoreviniBaslat());
 }
 
@@ -173,6 +179,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
   String _sonYarimSaatHedefi = '';
   String _sonOzelBildirimHedefi = '';
   bool _diniGunHatirlaticiGonderildi = false;
+  int _sonBildirimDakikasi = -1;
 
   bool bildirimlerAktif = true;
   bool bildirimSesiAktif = true;
@@ -234,7 +241,9 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
   void didUpdateWidget(covariant AnaSayfa oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.temaIndex != widget.temaIndex && vakitler.isNotEmpty) {
+      _sonBildirimDakikasi = -1;
       unawaited(_widgetSenkronizeEt(sonrakiVakitAdi, kalanSureStr));
+      unawaited(_sayacGuncelle());
     }
   }
 
@@ -265,8 +274,8 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
         final hesap = VakitServisi.siradakiVakitVeSureHesapla(vakitler, DateTime.now());
         unawaited(
           _widgetSenkronizeEt(
-            hesap['sonrakiVakit'] as String,
-            hesap['kalanSure'] as String,
+            (hesap['sonrakiVakit'] as String?) ?? 'İmsak',
+            (hesap['kalanSure'] as String?) ?? '00:00:00',
           ),
         );
       }
@@ -344,10 +353,14 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     if (prefs.getString('namazTakipTarih') == bugunKey) {
       final jsonStr = prefs.getString('namazTakipJson');
       if (jsonStr != null) {
-        final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
-        for (final v in VakitServisi.besVakitListesi) {
-          gunlukKilinanVakitler[v] = decoded[v] == true;
-        }
+        try {
+          final decoded = jsonDecode(jsonStr);
+          if (decoded is Map<String, dynamic>) {
+            for (final v in VakitServisi.besVakitListesi) {
+              gunlukKilinanVakitler[v] = decoded[v] == true;
+            }
+          }
+        } catch (_) {}
       }
     } else {
       await _gunSonuTikleriSifirla();
@@ -355,14 +368,23 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
 
     final kayitliVakitler = prefs.getString('vakitlerJson');
     if (kayitliVakitler != null) {
-      final decoded = jsonDecode(kayitliVakitler) as Map<String, dynamic>;
-      final hamMap = decoded.map((key, value) => MapEntry(key, value.toString()));
-      setState(() {
-        _hamVakitler = hamMap;
-        vakitler = VakitServisi.vakitHaritasinaKaydirmaUygula(hamMap, vakitKaydirmaDakika);
-        yukleniyor = false;
-      });
-      _sayaciBaslat();
+      try {
+        final decoded = jsonDecode(kayitliVakitler);
+        if (decoded is Map<String, dynamic>) {
+          final hamMap = decoded.map((key, value) => MapEntry(key, value.toString()));
+          if (mounted) {
+            setState(() {
+              _hamVakitler = hamMap;
+              vakitler = VakitServisi.vakitHaritasinaKaydirmaUygula(
+                hamMap,
+                vakitKaydirmaDakika,
+              );
+              yukleniyor = false;
+            });
+          }
+          _sayaciBaslat();
+        }
+      } catch (_) {}
     }
 
     _diniGunHatirlaticiKontrolEt();
@@ -409,7 +431,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                       Text(
                         'Hangisinin yerine eklensin?',
                         style: TextStyle(
-                          color: _textColor.withOpacity(0.75),
+                          color: _textColor.withValues(alpha: 0.75),
                           fontSize: 12,
                         ),
                       ),
@@ -442,7 +464,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                       style: TextStyle(color: _textColor),
                       decoration: InputDecoration(
                         hintText: 'Gideceğin ili ara...',
-                        hintStyle: TextStyle(color: _textColor.withOpacity(0.5)),
+                        hintStyle: TextStyle(color: _textColor.withValues(alpha: 0.5)),
                         prefixIcon: Icon(Icons.search, color: _accentColor),
                         filled: true,
                         fillColor: _bgColor,
@@ -577,7 +599,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
       final hedefSehir = ozelSehir ?? secilenSehir;
       final detay = await VakitServisi.bugunDetayVerisiniGetir(hedefSehir);
       final yeniHamVakitler = detay['vakitler'] as VakitHaritasi;
-      final yeniHicri = detay['hicriTarih'] as String;
+      final yeniHicri = (detay['hicriTarih'] as String?) ?? '';
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('secilenSehir', hedefSehir);
@@ -626,10 +648,10 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     await _gunDegisiminiKontrolEt();
 
     final hesap = VakitServisi.siradakiVakitVeSureHesapla(vakitler, DateTime.now());
-    final sonrakiVakit = hesap['sonrakiVakit'] as String;
-    final formatliSure = hesap['kalanSure'] as String;
-    final kalanDakika = hesap['kalanDakika'] as int;
-    final hedefZamanIso = hesap['hedefZamanIso'] as String;
+    final sonrakiVakit = (hesap['sonrakiVakit'] as String?) ?? 'İmsak';
+    final formatliSure = (hesap['kalanSure'] as String?) ?? '00:00:00';
+    final kalanDakika = (hesap['kalanDakika'] as int?) ?? 0;
+    final hedefZamanIso = (hesap['hedefZamanIso'] as String?) ?? '';
     final oran = (hesap['ilerlemeOrani'] as double?) ?? 0.0;
 
     if (_vakitBildirimiAcikMi(sonrakiVakit)) {
@@ -679,6 +701,21 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
       });
     }
 
+    if (_sonBildirimDakikasi < 0 || _sonBildirimDakikasi != kalanDakika) {
+      _sonBildirimDakikasi = kalanDakika;
+      unawaited(
+        BildirimServisi.kaliciSayacBildirimiGuncelle(
+          sehir: secilenSehir,
+          sonrakiVakit: sonrakiVakit,
+          kalanSure: formatliSure,
+          kalanDakika: kalanDakika,
+          vakitSaatleri: vakitler,
+          widgetRengi: _accentColor,
+          bildirimlerAktif: bildirimlerAktif,
+        ),
+      );
+    }
+
     await _widgetSenkronizeEt(sonrakiVakit, formatliSure);
   }
 
@@ -705,7 +742,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                     width: 42,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: _textColor.withOpacity(0.24),
+                      color: _textColor.withValues(alpha: 0.24),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -789,7 +826,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                         border: Border.all(color: _accentColor, width: 3),
                         boxShadow: [
                           BoxShadow(
-                            color: _accentColor.withOpacity(0.22),
+                            color: _accentColor.withValues(alpha: 0.22),
                             blurRadius: 18,
                           ),
                         ],
@@ -808,7 +845,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                           Text(
                             '/ $zikirHedefi',
                             style: TextStyle(
-                              color: _textColor.withOpacity(0.7),
+                              color: _textColor.withValues(alpha: 0.7),
                               fontSize: 13,
                             ),
                           ),
@@ -816,7 +853,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                           Text(
                             'Dokun',
                             style: TextStyle(
-                              color: _textColor.withOpacity(0.55),
+                              color: _textColor.withValues(alpha: 0.55),
                               fontSize: 11,
                             ),
                           ),
@@ -879,7 +916,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                       },
                     );
                   }),
-                  Divider(color: _textColor.withOpacity(0.12)),
+                  Divider(color: _textColor.withValues(alpha: 0.12)),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -942,7 +979,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                 const SizedBox(height: 8),
                 TabBar(
                   labelColor: _accentColor,
-                  unselectedLabelColor: _textColor.withOpacity(0.65),
+                  unselectedLabelColor: _textColor.withValues(alpha: 0.65),
                   indicatorColor: _accentColor,
                   tabs: const [
                     Tab(text: 'Esma-ül Hüsna'),
@@ -956,7 +993,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                         padding: const EdgeInsets.all(14),
                         itemCount: esmaUlHusnaListesi.length,
                         separatorBuilder: (_, __) =>
-                            Divider(color: _textColor.withOpacity(0.1), height: 1),
+                            Divider(color: _textColor.withValues(alpha: 0.1), height: 1),
                         itemBuilder: (_, i) {
                           final item = esmaUlHusnaListesi[i];
                           return ListTile(
@@ -970,7 +1007,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                             ),
                             subtitle: Text(
                               item['anlam'] ?? '',
-                              style: TextStyle(color: _textColor.withOpacity(0.8)),
+                              style: TextStyle(color: _textColor.withValues(alpha: 0.8)),
                             ),
                           );
                         },
@@ -979,7 +1016,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                         padding: const EdgeInsets.all(14),
                         itemCount: vakitDualariListesi.length,
                         separatorBuilder: (_, __) =>
-                            Divider(color: _textColor.withOpacity(0.12), height: 12),
+                            Divider(color: _textColor.withValues(alpha: 0.12), height: 12),
                         itemBuilder: (_, i) {
                           final d = vakitDualariListesi[i];
                           return Column(
@@ -1007,7 +1044,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                               Text(
                                 d['meal'] ?? '',
                                 style: TextStyle(
-                                  color: _textColor.withOpacity(0.8),
+                                  color: _textColor.withValues(alpha: 0.8),
                                   fontSize: 12.5,
                                 ),
                               ),
@@ -1083,7 +1120,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                         return Center(
                           child: Text(
                             'Aylık vakitler yüklenemedi.',
-                            style: TextStyle(color: _textColor.withOpacity(0.75)),
+                            style: TextStyle(color: _textColor.withValues(alpha: 0.75)),
                           ),
                         );
                       }
@@ -1092,7 +1129,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                       return ListView.separated(
                         itemCount: liste.length,
                         separatorBuilder: (_, __) =>
-                            Divider(color: _textColor.withOpacity(0.1), height: 1),
+                            Divider(color: _textColor.withValues(alpha: 0.1), height: 1),
                         itemBuilder: (_, idx) {
                           final row = liste[idx];
                           final tarihEtiketi = _satirTarihEtiketi(row, simdi);
@@ -1113,7 +1150,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                             subtitle: Text(
                               'Akşam ${row['Akşam']} • Yatsı ${row['Yatsı']} (${row['hicri']})',
                               style: TextStyle(
-                                color: _textColor.withOpacity(0.7),
+                                color: _textColor.withValues(alpha: 0.7),
                                 fontSize: 11.5,
                               ),
                             ),
@@ -1153,7 +1190,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: uygulamaTemalari.length,
-                separatorBuilder: (_, __) => Divider(color: _textColor.withOpacity(0.1), height: 1),
+                separatorBuilder: (_, __) => Divider(color: _textColor.withValues(alpha: 0.1), height: 1),
                 itemBuilder: (context, index) {
                   final tema = uygulamaTemalari[index];
                   final secili = widget.temaIndex == tema.index;
@@ -1173,7 +1210,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                     ),
                     subtitle: Text(
                       tema.aciklama,
-                      style: TextStyle(color: _textColor.withOpacity(0.68), fontSize: 11.5),
+                      style: TextStyle(color: _textColor.withValues(alpha: 0.68), fontSize: 11.5),
                     ),
                     trailing: secili ? Icon(Icons.check_circle, color: _accentColor, size: 20) : null,
                     onTap: () async {
@@ -1216,7 +1253,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: sirali.length,
-                separatorBuilder: (_, __) => Divider(color: _textColor.withOpacity(0.1), height: 1),
+                separatorBuilder: (_, __) => Divider(color: _textColor.withValues(alpha: 0.1), height: 1),
                 itemBuilder: (context, index) {
                   final gun = sirali[index];
                   final hedef = DateTime(gun.tarih.year, gun.tarih.month, gun.tarih.day);
@@ -1233,13 +1270,13 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                     title: Text(
                       gun.ad,
                       style: TextStyle(
-                        color: gecmisMi ? _textColor.withOpacity(0.5) : _textColor,
+                        color: gecmisMi ? _textColor.withValues(alpha: 0.5) : _textColor,
                         fontWeight: fark == 0 ? FontWeight.bold : FontWeight.normal,
                       ),
                     ),
                     subtitle: Text(
                       VakitServisi.tarihFormatla(gun.tarih),
-                      style: TextStyle(color: _textColor.withOpacity(0.65), fontSize: 12),
+                      style: TextStyle(color: _textColor.withValues(alpha: 0.65), fontSize: 12),
                     ),
                     trailing: Text(
                       gecmisMi ? 'Geçti' : (fark == 0 ? 'Bugün' : '$fark Gün'),
@@ -1268,11 +1305,16 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final gunIndex = DateTime.now().difference(DateTime(DateTime.now().year, 1, 1)).inDays % gununAyetleri.length;
-    final aktifAyet = gununAyetleri[gunIndex];
+    final simdi = DateTime.now();
+    final yilBasi = DateTime(simdi.year, 1, 1);
+    final gunIndex = gununAyetleri.isEmpty
+        ? 0
+        : simdi.difference(yilBasi).inDays.abs() % gununAyetleri.length;
+    final aktifAyet = gununAyetleri.isEmpty
+        ? const <String, String>{'ayet': '', 'sure': ''}
+        : gununAyetleri[gunIndex];
 
     final siradaki = VakitServisi.siradakiDiniGun(varsayilanDiniGunler);
-    final simdi = DateTime.now();
     final bugun = DateTime(simdi.year, simdi.month, simdi.day);
 
     String diniGunButonMetni = 'Dini Günler';
@@ -1432,7 +1474,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                                     borderRadius: BorderRadius.circular(18),
                                     border: secili
                                         ? null
-                                        : Border.all(color: _accentColor.withOpacity(0.25)),
+                                        : Border.all(color: _accentColor.withValues(alpha: 0.25)),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -1492,7 +1534,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                                             child: Icon(
                                               Icons.close,
                                               size: 14,
-                                              color: _textColor.withOpacity(0.8),
+                                              color: _textColor.withValues(alpha: 0.8),
                                             ),
                                           ),
                                         ),
@@ -1518,7 +1560,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                                 ),
                               ),
                               backgroundColor: _cardColor,
-                              side: BorderSide(color: _accentColor.withOpacity(0.45)),
+                              side: BorderSide(color: _accentColor.withValues(alpha: 0.45)),
                               onPressed: () => _ekSehirEkleDialogAc(context),
                             ),
                           ],
@@ -1529,7 +1571,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                         Text(
                           '$secilenSehir • Hicri: $hicriTarihStr',
                           style: TextStyle(
-                            color: _textColor.withOpacity(0.75),
+                            color: _textColor.withValues(alpha: 0.75),
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                           ),
@@ -1543,7 +1585,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                           decoration: BoxDecoration(
                             color: _cardColor,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: _accentColor.withOpacity(0.35)),
+                            border: Border.all(color: _accentColor.withValues(alpha: 0.35)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1560,15 +1602,15 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                '"${aktifAyet['ayet']}"',
+                                '"${aktifAyet['ayet'] ?? ''}"',
                                 style: TextStyle(color: _textColor, fontSize: 13, fontStyle: FontStyle.italic),
                               ),
                               const SizedBox(height: 4),
                               Align(
                                 alignment: Alignment.centerRight,
                                 child: Text(
-                                  '— ${aktifAyet['sure']}',
-                                  style: TextStyle(color: _textColor.withOpacity(0.7), fontSize: 11, fontWeight: FontWeight.w500),
+                                  '— ${aktifAyet['sure'] ?? ''}',
+                                  style: TextStyle(color: _textColor.withValues(alpha: 0.7), fontSize: 11, fontWeight: FontWeight.w500),
                                 ),
                               ),
                             ],
@@ -1588,7 +1630,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
+                              color: Colors.black.withValues(alpha: 0.2),
                               blurRadius: 10,
                               offset: const Offset(0, 5),
                             ),
@@ -1597,7 +1639,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                         child: Column(
                           children: [
                             Text(
-                              '$sonrakiVakitAdi Vaktine Kalan Süre',
+                              '${sonrakiVakitAdi.isEmpty ? 'İmsak' : sonrakiVakitAdi} Vaktine Kalan Süre',
                               style: const TextStyle(color: Colors.white70, fontSize: 15),
                             ),
                             const SizedBox(height: 8),
@@ -1615,7 +1657,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
                                 child: LinearProgressIndicator(
-                                  value: ilerlemeOrani,
+                                  value: ilerlemeOrani.clamp(0.0, 1.0),
                                   minHeight: 6,
                                   backgroundColor: Colors.white24,
                                   valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
@@ -1638,7 +1680,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                           return Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             decoration: BoxDecoration(
-                              color: isNext ? _cardColor : _cardColor.withOpacity(0.65),
+                              color: isNext ? _cardColor : _cardColor.withValues(alpha: 0.65),
                               borderRadius: BorderRadius.circular(12),
                               border: isNext ? Border.all(color: _accentColor, width: 1.5) : null,
                             ),
@@ -1655,7 +1697,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                                 vakitSaati,
                                 style: TextStyle(
                                   fontSize: 16,
-                                  color: isNext ? _accentColor : _textColor.withOpacity(0.75),
+                                  color: isNext ? _accentColor : _textColor.withValues(alpha: 0.75),
                                   fontWeight: isNext ? FontWeight.bold : FontWeight.normal,
                                 ),
                               ),
@@ -1699,7 +1741,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                               decoration: BoxDecoration(
                                 color: _cardColor,
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: _accentColor.withOpacity(0.4)),
+                                border: Border.all(color: _accentColor.withValues(alpha: 0.4)),
                               ),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(12),
@@ -1743,7 +1785,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                                 decoration: BoxDecoration(
                                   color: _cardColor,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: _accentColor.withOpacity(0.4)),
+                                  border: Border.all(color: _accentColor.withValues(alpha: 0.4)),
                                 ),
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(12),
@@ -1790,7 +1832,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
       decoration: BoxDecoration(
         color: _cardColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _accentColor.withOpacity(0.35)),
+        border: Border.all(color: _accentColor.withValues(alpha: 0.35)),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),

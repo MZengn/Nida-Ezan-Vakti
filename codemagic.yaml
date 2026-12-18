@@ -5,8 +5,12 @@ workflows:
     max_build_duration: 30
     scripts:
       - name: Get Flutter packages
-        script: flutter packages pub get
+        script: flutter pub get
+      - name: Analyze project
+        script: flutter analyze
+      - name: Run widget tests
+        script: flutter test
       - name: Build iOS Simulator app
         script: flutter build ios --simulator --no-codesign
     artifacts:
-      - build/ios/iphonesimulator/*.app
+      - build/ios/iphonesimulator/**/*.app
