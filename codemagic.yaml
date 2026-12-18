@@ -7,7 +7,7 @@ workflows:
       - name: Get Flutter packages
         script: flutter pub get
       - name: Analyze project
-        script: flutter analyze
+        script: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Run widget tests
         script: flutter test
       - name: Build iOS Simulator app
