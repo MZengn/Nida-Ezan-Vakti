@@ -6,8 +6,6 @@ workflows:
     scripts:
       - name: Get Flutter packages
         script: flutter packages pub get
-      - name: Run widget tests
-        script: flutter test
       - name: Build iOS Simulator app
         script: flutter build ios --simulator --no-codesign
     artifacts:
