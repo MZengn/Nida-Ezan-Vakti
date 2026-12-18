@@ -12,7 +12,5 @@ void main() {
     await tester.pump();
 
     expect(find.byType(AcilisGecisUygulamasi), findsOneWidget);
-
-    await tester.pump(const Duration(milliseconds: 1500));
   });
 }
