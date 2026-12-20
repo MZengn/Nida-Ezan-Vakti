@@ -25,8 +25,12 @@ workflows:
       xcode: latest
       cocoapods: default
     scripts:
-      - name: Set up code signing settings on Xcode project
+     - name: Set up code signing settings on Xcode project
         script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "com.zengin.nida" \
+            --type IOS_APP_STORE \
+            --create
           xcode-project use-profiles
       - name: Get Flutter packages
         script: |
