@@ -8,6 +8,8 @@ workflows:
     environment:
       flutter: stable
       xcode: latest
+      groups:
+        - ios_keys
       cocoapods: default
     scripts:
       - name: Set up code signing settings on Xcode project
