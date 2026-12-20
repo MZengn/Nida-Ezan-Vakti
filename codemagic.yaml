@@ -1,4 +1,5 @@
-ios-release:
+workflows:
+  ios-release:
     name: iOS App Store Release
     instance_type: mac_mini_m2
     max_build_duration: 60
