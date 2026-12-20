@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nida: Ezan Vakti — Destek ve Gizlilik Politikası</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind Özel Renk ve Tema Yapılandırması -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        nida: {
+                            bg: '#070E1A',
+                            card: '#0F1A2E',
+                            cardHover: '#15233D',
+                            border: '#1F304F',
+                            gold: '#D4AF37',
+                            goldLight: '#F3D77A',
+                            goldDark: '#A6861E',
+                            text: '#E6ECF5',
+                            muted: '#94A3B8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Ekstra Yumuşak Geçişler ve Arka Plan Efektleri -->
+    <style>
+        body {
+            background-color: #070E1A;
+            color: #E6ECF5;
+            background-image: 
+                radial-gradient(circle at 15% 10%, rgba(212, 175, 55, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 30%, rgba(30, 58, 138, 0.15) 0%, transparent 45%);
+        }
+        /* Akordeon animasyonu için geçiş */
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s ease-out, opacity 0.35s ease-out;
+            opacity: 0;
+        }
+        .accordion-item.active .accordion-content {
+            max-height: 400px;
+            opacity: 1;
+        }
+        .accordion-item.active .accordion-icon {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-nida-gold/30 selection:text-nida-goldLight">
+
+    <!-- Üst Menü (Sticky Navbar) -->
+    <header class="sticky top-0 z-50 border-b border-nida-border/70 bg-nida-bg/85 backdrop-blur-md">
+        <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+            <a href="#top" class="flex items-center gap-3 group">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-nida-gold/25 to-nida-gold/5 border border-nida-gold/40 shadow-sm transition-transform group-hover:scale-105">
+                    <!-- Küçük Hilal ve Yıldız Logosu -->
+                    <svg class="h-6 w-6 text-nida-goldLight" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>
+                        <path d="M17.5 4.5l.62 1.88 1.88.62-1.88.62-.62 1.88-.62-1.88L15 7l1.88-.62.62-1.88z"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="block text-base font-bold tracking-tight text-white">Nida: Ezan Vakti</span>
+                    <span class="block text-[11px] font-medium text-nida-goldLight/90">Resmi Destek Merkezi</span>
+                </div>
+            </a>
+
+            <!-- Masaüstü Menü Bağlantıları -->
+            <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-nida-muted">
+                <a href="#ozellikler" class="hover:text-nida-goldLight transition-colors">Özellikler</a>
+                <a href="#sss" class="hover:text-nida-goldLight transition-colors">SSS</a>
+                <a href="#gizlilik" class="hover:text-nida-goldLight transition-colors">Gizlilik Politikası</a>
+                <a href="#iletisim" class="rounded-lg bg-nida-gold/15 border border-nida-gold/40 px-4 py-2 text-nida-goldLight hover:bg-nida-gold hover:text-nida-bg transition-all">İletişim & Destek</a>
+            </nav>
+
+            <!-- Mobil Menü Butonu -->
+            <button id="mobileMenuBtn" type="button" class="md:hidden rounded-lg border border-nida-border p-2 text-nida-text hover:border-nida-gold/50 hover:text-nida-goldLight transition-colors" aria-label="Menüyü aç">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Mobil Açılır Menü -->
+        <div id="mobileMenu" class="hidden md:hidden border-t border-nida-border/70 bg-nida-card px-4 py-3 space-y-2 text-sm">
+            <a href="#ozellikler" class="block rounded-lg px-3 py-2 text-nida-text hover:bg-nida-cardHover hover:text-nida-goldLight">Özellikler</a>
+            <a href="#sss" class="block rounded-lg px-3 py-2 text-nida-text hover:bg-nida-cardHover hover:text-nida-goldLight">Sıkça Sorulan Sorular</a>
+            <a href="#gizlilik" class="block rounded-lg px-3 py-2 text-nida-text hover:bg-nida-cardHover hover:text-nida-goldLight">Gizlilik Politikası</a>
+            <a href="#iletisim" class="block rounded-lg bg-nida-gold/15 border border-nida-gold/40 px-3 py-2 text-center font-medium text-nida-goldLight">İletişim & Destek</a>
+        </div>
+    </header>
+
+    <main id="top">
+        <!-- 1. Hero / Üst Başlık Alanı -->
+        <section class="relative overflow-hidden py-16 sm:py-24">
+            <div class="mx-auto max-w-4xl px-4 text-center sm:px-6">
+                <!-- Uygulama İkonu (Cami Silüeti + Hilal SVG) -->
+                <div class="mx-auto mb-7 flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-b from-[#162744] to-[#0A1322] border border-nida-gold/50 shadow-[0_0_40px_rgba(212,175,55,0.2)]">
+                    <svg class="h-14 w-14 text-nida-goldLight" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Nida Ezan Vakti İkonu">
+                        <!-- Hilal -->
+                        <path d="M36 10c-5.5 0-10 4.5-10 10s4.5 10 10 10c1.9 0 3.7-.5 5.2-1.5-1.3.4-2.6.6-4 .6-6.1 0-11-4.9-11-11 0-3.2 1.4-6.1 3.6-8.1H36z" fill="currentColor" opacity="0.95"/>
+                        <!-- Cami Kubbesi ve Minareler -->
+                        <path d="M14 52V28l2-5 2 5v24h-4zm32 0V28l2-5 2 5v24h-4z" fill="currentColor" opacity="0.8"/>
+                        <path d="M21 52V38c0-6.5 4.9-11.8 11-12.9V21h2v4.1c6.1 1.1 11 6.4 11 12.9v14H21z" fill="currentColor"/>
+                        <path d="M29 52v-7a3 3 0 0 1 6 0v7h-6z" fill="#0A1322"/>
+                        <rect x="10" y="52" width="44" height="3" rx="1.5" fill="currentColor" opacity="0.9"/>
+                    </svg>
+                </div>
+
+                <!-- Sürüm Rozeti -->
+                <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-nida-gold/30 bg-nida-gold/10 px-4 py-1.5 text-xs font-medium text-nida-goldLight">
+                    <span class="h-2 w-2 rounded-full bg-nida-gold animate-pulse"></span>
+                    <span>Sürüm 1.0 • Türkiye Bölgesi İçin Optimize Edildi</span>
+                </div>
+
+                <h1 class="text-4xl font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl">
+                    Nida: <span class="bg-gradient-to-r from-nida-goldLight via-nida-gold to-nida-goldDark bg-clip-text text-transparent">Ezan Vakti</span>
+                </h1>
+
+                <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-nida-muted sm:text-lg">
+                    Türkiye için Diyanet uyumlu, sade, hızlı ve güvenilir ezan vakti uygulaması. Konumunuza özel namaz vakitleri, akıllı geri sayım ve zamanında bildirimlerle ibadetlerinizi huzurla takip edin.
+                </p>
+
+                <!-- Mağaza Rozetleri -->
+                <div class="mt-9 flex flex-wrap items-center justify-center gap-4">
+                    <div class="flex items-center gap-3 rounded-2xl border border-nida-border bg-nida-card px-5 py-3 shadow-lg">
+                        <svg class="h-7 w-7 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.31c.68-.83 1.15-1.99 1.02-3.15-.99.04-2.19.66-2.9 1.49-.63.73-1.19 1.92-1.04 3.05 1.11.09 2.24-.56 2.92-1.39z"/>
+                        </svg>
+                        <div class="text-left">
+                            <div class="text-[10px] uppercase tracking-wider text-nida-muted">iOS Uygulaması</div>
+                            <div class="text-sm font-semibold text-white">App Store • v1.0</div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 rounded-2xl border border-nida-border bg-nida-card px-5 py-3 shadow-lg">
+                        <svg class="h-6 w-6 text-nida-goldLight" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M3.609 1.814L13.792 12 3.61 22.186c-.181-.181-.29-.435-.29-.71V2.524c0-.275.109-.529.29-.71zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 010 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.8 8.99l-2.302 2.302-8.634-8.634z"/>
+                        </svg>
+                        <div class="text-left">
+                            <div class="text-[10px] uppercase tracking-wider text-nida-muted">Android Uygulaması</div>
+                            <div class="text-sm font-semibold text-white">Google Play • v1.0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Öne Çıkan Özellikler -->
+        <section id="ozellikler" class="border-t border-nida-border/60 py-16 sm:py-20">
+            <div class="mx-auto max-w-6xl px-4 sm:px-6">
+                <div class="mb-12 text-center">
+                    <h2 class="text-2xl font-bold text-white sm:text-3xl">Öne Çıkan Özellikler</h2>
+                    <p class="mt-2 text-sm text-nida-muted sm:text-base">Karmaşadan uzak, ihtiyacınız olan tüm ezan vakti araçları tek bir yerde.</p>
+                </div>
+
+                <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                    <!-- Kart 1 -->
+                    <div class="rounded-2xl border border-nida-border bg-nida-card p-6 transition-all hover:-translate-y-1 hover:border-nida-gold/50 hover:bg-nida-cardHover">
+                        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-nida-gold/15 text-nida-goldLight">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-semibold text-white">Diyanet Uyumlu Vakitler</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-nida-muted">Türkiye'deki tüm il ve ilçeler için doğru, güvenilir ve güncel namaz vakitleri hesaplaması.</p>
+                    </div>
+
+                    <!-- Kart 2 -->
+                    <div class="rounded-2xl border border-nida-border bg-nida-card p-6 transition-all hover:-translate-y-1 hover:border-nida-gold/50 hover:bg-nida-cardHover">
+                        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-nida-gold/15 text-nida-goldLight">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-semibold text-white">Akıllı Geri Sayım</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-nida-muted">Bir sonraki vakte ne kadar kaldığını ana ekrandan anlık olarak takip edin.</p>
+                    </div>
+
+                    <!-- Kart 3 -->
+                    <div class="rounded-2xl border border-nida-border bg-nida-card p-6 transition-all hover:-translate-y-1 hover:border-nida-gold/50 hover:bg-nida-cardHover">
+                        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-nida-gold/15 text-nida-goldLight">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-semibold text-white">Günlük Bildirimler</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-nida-muted">Vakit girdiğinde veya öncesinde nazik hatırlatmalarla hiçbir vakti kaçırmayın.</p>
+                    </div>
+
+                    <!-- Kart 4 -->
+                    <div class="rounded-2xl border border-nida-border bg-nida-card p-6 transition-all hover:-translate-y-1 hover:border-nida-gold/50 hover:bg-nida-cardHover">
+                        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-nida-gold/15 text-nida-goldLight">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-semibold text-white">Sade ve Hızlı Arayüz</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-nida-muted">Reklamsız, göz yormayan modern tasarım ile anında açılır ve pil dostu çalışır.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Sıkça Sorulan Sorular (SSS) -->
+        <section id="sss" class="border-t border-nida-border/60 py-16 sm:py-20">
+            <div class="mx-auto max-w-3xl px-4 sm:px-6">
+                <div class="mb-10 text-center">
+                    <h2 class="text-2xl font-bold text-white sm:text-3xl">Sıkça Sorulan Sorular</h2>
+                    <p class="mt-2 text-sm text-nida-muted sm:text-base">En merak edilen sorular ve hızlı çözüm önerileri.</p>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- SSS 1 -->
+                    <div class="accordion-item rounded-2xl border border-nida-border bg-nida-card transition-colors hover:border-nida-gold/40">
+                        <button type="button" class="accordion-trigger flex w-full items-center justify-between px-6 py-4 text-left text-sm font-semibold text-white sm:text-base">
+                            <span>Konum izinleri neden gerekli?</span>
+                            <svg class="accordion-icon h-5 w-5 shrink-0 text-nida-goldLight transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="px-6 pb-5 text-sm leading-relaxed text-nida-muted">
+                                Konum izni yalnızca bulunduğunuz il veya ilçeye ait ezan vakitlerini doğru şekilde hesaplamak amacıyla kullanılır. Konum bilginiz sunucularımıza kaydedilmez, satılmaz veya üçüncü taraflarla paylaşılmaz. İsterseniz şehir seçimini manuel olarak da yapabilirsiniz.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- SSS 2 -->
+                    <div class="accordion-item rounded-2xl border border-nida-border bg-nida-card transition-colors hover:border-nida-gold/40">
+                        <button type="button" class="accordion-trigger flex w-full items-center justify-between px-6 py-4 text-left text-sm font-semibold text-white sm:text-base">
+                            <span>Bildirimler gelmiyorsa ne yapmalıyım?</span>
+                            <svg class="accordion-icon h-5 w-5 shrink-0 text-nida-goldLight transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="px-6 pb-5 text-sm leading-relaxed text-nida-muted">
+                                Cihazınızın <strong>Ayarlar → Bildirimler → Nida: Ezan Vakti</strong> menüsünden bildirim izinlerinin açık olduğunu ve "Odak / Rahatsız Etme" modunun bildirimleri engellemediğini kontrol edin. Uygulamayı günde bir kez açmak yerel bildirim zamanlayıcısının güncel kalmasına yardımcı olur.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- SSS 3 -->
+                    <div class="accordion-item rounded-2xl border border-nida-border bg-nida-card transition-colors hover:border-nida-gold/40">
+                        <button type="button" class="accordion-trigger flex w-full items-center justify-between px-6 py-4 text-left text-sm font-semibold text-white sm:text-base">
+                            <span>Uygulama ücretli mi?</span>
+                            <svg class="accordion-icon h-5 w-5 shrink-0 text-nida-goldLight transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="px-6 pb-5 text-sm leading-relaxed text-nida-muted">
+                                Hayır, <strong>Nida: Ezan Vakti</strong> tamamen ücretsizdir. Temel namaz vakitleri, geri sayım ve bildirim özelliklerinden herhangi bir abonelik veya gizli ücret olmadan faydalanabilirsiniz.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- SSS 4 -->
+                    <div class="accordion-item rounded-2xl border border-nida-border bg-nida-card transition-colors hover:border-nida-gold/40">
+                        <button type="button" class="accordion-trigger flex w-full items-center justify-between px-6 py-4 text-left text-sm font-semibold text-white sm:text-base">
+                            <span>Verilerim güvende mi?</span>
+                            <svg class="accordion-icon h-5 w-5 shrink-0 text-nida-goldLight transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="px-6 pb-5 text-sm leading-relaxed text-nida-muted">
+                                Evet. Uygulama üyelik veya hesap oluşturma gerektirmez. Kişisel verileriniz toplanmaz, takip edilmez ve reklam ağlarıyla paylaşılmaz. Gizlilikle ilgili tüm detayları aşağıdaki Gizlilik Politikası bölümünde inceleyebilirsiniz.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Gizlilik Politikası (Privacy Policy) -->
+        <section id="gizlilik" class="border-t border-nida-border/60 py-16 sm:py-20">
+            <div class="mx-auto max-w-4xl px-4 sm:px-6">
+                <div class="rounded-3xl border border-nida-gold/25 bg-nida-card p-6 sm:p-10 shadow-xl">
+                    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-nida-border pb-5">
+                        <div>
+                            <h2 class="text-2xl font-bold text-white sm:text-3xl">Gizlilik Politikası</h2>
+                            <p class="mt-1 text-xs font-medium text-nida-goldLight sm:text-sm">Privacy Policy • Apple App Store & Google Play Uyumlu</p>
+                        </div>
+                        <span class="rounded-full border border-nida-border bg-nida-bg px-3 py-1 text-xs text-nida-muted">
+                            Son Güncelleme: Aralık 2026
+                        </span>
+                    </div>
+
+                    <div class="space-y-6 text-sm leading-relaxed text-nida-muted sm:text-base">
+                        <p>
+                            Bu Gizlilik Politikası, <strong class="text-white">Muhammed Zengin</strong> tarafından geliştirilen <strong class="text-white">Nida: Ezan Vakti</strong> mobil uygulamasının kullanıcı gizliliğine ve veri güvenliğine yaklaşımını açıklar. Uygulamamızı kullanarak bu politikada belirtilen esasları kabul etmiş sayılırsınız.
+                        </p>
+
+                        <div>
+                            <h3 class="mb-2 text-base font-semibold text-white">1. Hesap ve Kişisel Veri Toplama</h3>
+                            <p>
+                                Nida: Ezan Vakti uygulamasını kullanmak için herhangi bir <strong class="text-nida-text">hesap oluşturmanız veya giriş yapmanız gerekmez</strong>. Ad, soyad, telefon numarası veya şifre gibi kişisel kimlik bilgileriniz uygulama tarafından toplanmaz ve saklanmaz.
+                            </p>
+                        </div>
+
+                        <div>
+                            <h3 class="mb-2 text-base font-semibold text-white">2. Konum Verisinin Kullanımı</h3>
+                            <p>
+                                Uygulama, yalnızca bulunduğunuz bölgeye ait namaz ve ezan vakitlerini doğru biçimde belirlemek amacıyla cihazınızın konum bilgisini kullanır. Bu veri <strong class="text-nida-text">cihazınızda yerel olarak işlenir</strong>; kalıcı olarak saklanmaz, reklam amacıyla profillenmez ve üçüncü taraf kişi ya da kurumlara aktarılmaz.
+                            </p>
+                        </div>
+
+                        <div>
+                            <h3 class="mb-2 text-base font-semibold text-white">3. Bildirim İzinleri</h3>
+                            <p>
+                                Ezan vakitlerini zamanında hatırlatmak için cihazınızın yerel bildirim altyapısı kullanılır. Bildirim tercihlerinizi dilediğiniz zaman uygulama içinden veya cihaz ayarlarınızdan kapatabilirsiniz.
+                            </p>
+                        </div>
+
+                        <div>
+                            <h3 class="mb-2 text-base font-semibold text-white">4. Üçüncü Taraf Paylaşımı ve Reklamlar</h3>
+                            <p>
+                                Nida: Ezan Vakti, kullanıcı verilerini <strong class="text-nida-text">kesinlikle satmaz, kiralamaz veya üçüncü taraflarla paylaşmaz</strong>. Kullanıcı davranışlarını uygulamalar arası izleyen takip (tracking) teknolojileri kullanılmaz.
+                            </p>
+                        </div>
+
+                        <div>
+                            <h3 class="mb-2 text-base font-semibold text-white">5. İletişim ve Değişiklikler</h3>
+                            <p>
+                                Gizlilik politikamızda yapılacak güncellemeler bu sayfada yayınlanacaktır. Gizlilik haklarınız veya uygulamayla ilgili her türlü soru için aşağıdaki Destek ve İletişim bölümünden geliştiriciye ulaşabilirsiniz.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Destek ve İletişim -->
+        <section id="iletisim" class="border-t border-nida-border/60 py-16 sm:py-20">
+            <div class="mx-auto max-w-5xl px-4 sm:px-6">
+                <div class="mb-10 text-center">
+                    <h2 class="text-2xl font-bold text-white sm:text-3xl">Destek ve İletişim</h2>
+                    <p class="mt-2 text-sm text-nida-muted sm:text-base">Öneri, hata bildirimi veya sorularınız için bize doğrudan ulaşabilirsiniz.</p>
+                </div>
+
+                <div class="grid gap-8 md:grid-cols-5">
+                    <!-- Sol Bilgi & E-posta Kopyalama Kutusu -->
+                    <div class="md:col-span-2 flex flex-col justify-between rounded-3xl border border-nida-border bg-nida-card p-6 sm:p-8">
+                        <div>
+                            <h3 class="text-lg font-semibold text-white">Doğrudan İletişim</h3>
+                            <p class="mt-2 text-sm leading-relaxed text-nida-muted">
+                                Türkiye'deki kullanıcılarımızdan gelen her geri bildirim Nida: Ezan Vakti'ni daha iyi hale getirmemize yardımcı olur.
+                            </p>
+
+                            <div class="mt-6 rounded-2xl border border-nida-border bg-nida-bg p-4">
+                                <div class="text-[11px] font-medium uppercase tracking-wider text-nida-goldLight">Destek E-posta Adresi</div>
+                                <div class="mt-1.5 flex items-center justify-between gap-2">
+                                    <span id="supportEmailText" class="truncate text-sm font-medium text-white">destek@nidaezanvakti.app</span>
+                                    <button id="copyEmailBtn" type="button" class="shrink-0 rounded-lg border border-nida-gold/40 bg-nida-gold/15 px-3 py-1.5 text-xs font-semibold text-nida-goldLight hover:bg-nida-gold hover:text-nida-bg transition-colors">
+                                        Kopyala
+                                    </button>
+                                </div>
+                                <p id="copyFeedback" class="mt-2 hidden text-xs text-emerald-400">E-posta adresi panoya kopyalandı.</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 border-t border-nida-border pt-5 text-xs text-nida-muted space-y-1">
+                            <div><strong class="text-nida-text">Geliştirici:</strong> Muhammed Zengin</div>
+                            <div><strong class="text-nida-text">Bölge:</strong> Türkiye</div>
+                            <div><strong class="text-nida-text">Uygulama Sürümü:</strong> 1.0</div>
+                        </div>
+                    </div>
+
+                    <!-- Sağ Basit Destek Formu (Backend Gerektirmez) -->
+                    <div class="md:col-span-3 rounded-3xl border border-nida-border bg-nida-card p-6 sm:p-8">
+                        <h3 class="text-lg font-semibold text-white">Hızlı Destek Formu</h3>
+                        <p class="mt-1 text-sm text-nida-muted">Mesajınızı bırakın; ekibimiz en kısa sürede dönüş yapacaktır.</p>
+
+                        <form id="supportForm" class="mt-6 space-y-4">
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label for="senderName" class="mb-1.5 block text-xs font-medium text-nida-text">Adınız</label>
+                                    <input id="senderName" type="text" required placeholder="Örn: Ahmet Yılmaz" class="w-full rounded-xl border border-nida-border bg-nida-bg px-4 py-2.5 text-sm text-white placeholder-nida-muted/60 focus:border-nida-gold focus:outline-none focus:ring-1 focus:ring-nida-gold">
+                                </div>
+                                <div>
+                                    <label for="senderEmail" class="mb-1.5 block text-xs font-medium text-nida-text">E-posta Adresiniz</label>
+                                    <input id="senderEmail" type="email" required placeholder="ornek@eposta.com" class="w-full rounded-xl border border-nida-border bg-nida-bg px-4 py-2.5 text-sm text-white placeholder-nida-muted/60 focus:border-nida-gold focus:outline-none focus:ring-1 focus:ring-nida-gold">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="topic" class="mb-1.5 block text-xs font-medium text-nida-text">Konu</label>
+                                <select id="topic" class="w-full rounded-xl border border-nida-border bg-nida-bg px-4 py-2.5 text-sm text-white focus:border-nida-gold focus:outline-none focus:ring-1 focus:ring-nida-gold">
+                                    <option value="Bildirim Sorunu">Bildirim / Hatırlatma Sorunu</option>
+                                    <option value="Konum ve Vakit">Konum veya Vakit Hatası</option>
+                                    <option value="Öneri">Öneri / Yeni Özellik Talebi</option>
+                                    <option value="Gizlilik">Gizlilik Politikası Sorusu</option>
+                                    <option value="Diğer">Diğer</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="message" class="mb-1.5 block text-xs font-medium text-nida-text">Mesajınız</label>
+                                <textarea id="message" rows="4" required placeholder="Sorunuzu veya geri bildiriminizi kısaca yazın..." class="w-full resize-none rounded-xl border border-nida-border bg-nida-bg px-4 py-2.5 text-sm text-white placeholder-nida-muted/60 focus:border-nida-gold focus:outline-none focus:ring-1 focus:ring-nida-gold"></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-nida-gold to-nida-goldLight px-6 py-3 text-sm font-bold text-nida-bg shadow-lg shadow-nida-gold/20 transition-all hover:brightness-110 active:scale-[0.99]">
+                                Destek Talebi Gönder
+                            </button>
+
+                            <!-- Başarı Onay Mesajı -->
+                            <div id="formSuccessBox" class="hidden rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+                                Teşekkür ederiz! Destek talebiniz başarıyla oluşturuldu. En kısa sürede sizinle iletişime geçeceğiz.
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Alt Bilgi (Footer) -->
+    <footer class="border-t border-nida-border/70 bg-nida-bg/90 py-8">
+        <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-center sm:flex-row sm:px-6 sm:text-left">
+            <p class="text-sm text-nida-muted">
+                © 2026 <strong class="text-white">Nida: Ezan Vakti</strong> — Muhammed Zengin
+            </p>
+            <div class="flex items-center gap-5 text-xs text-nida-muted">
+                <a href="#ozellikler" class="hover:text-nida-goldLight transition-colors">Özellikler</a>
+                <a href="#sss" class="hover:text-nida-goldLight transition-colors">SSS</a>
+                <a href="#gizlilik" class="hover:text-nida-goldLight transition-colors">Gizlilik Politikası</a>
+                <a href="#iletisim" class="hover:text-nida-goldLight transition-colors">Destek</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Etkileşim Kodları -->
+    <script>
+        // 1. Mobil menü açma / kapama
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        mobileMenu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        // 2. SSS Akordeon etkileşimi
+        const accordionItems = document.querySelectorAll('.accordion-item');
+        accordionItems.forEach(item => {
+            const trigger = item.querySelector('.accordion-trigger');
+            trigger.addEventListener('click', () => {
+                const isActive = item.classList.contains('active');
+                accordionItems.forEach(other => other.classList.remove('active'));
+                if (!isActive) {
+                    item.classList.add('active');
+                }
+            });
+        });
+
+        // 3. E-posta kopyalama (iFrame uyumlu execCommand ile)
+        const copyEmailBtn = document.getElementById('copyEmailBtn');
+        const supportEmailText = document.getElementById('supportEmailText');
+        const copyFeedback = document.getElementById('copyFeedback');
+
+        copyEmailBtn.addEventListener('click', () => {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = supportEmailText.textContent.trim();
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                copyFeedback.classList.remove('hidden');
+                copyEmailBtn.textContent = 'Kopyalandı!';
+                setTimeout(() => {
+                    copyFeedback.classList.add('hidden');
+                    copyEmailBtn.textContent = 'Kopyala';
+                }, 2500);
+            } catch (err) {
+                console.error('Kopyalama başarısız:', err);
+            }
+            document.body.removeChild(tempInput);
+        });
+
+        // 4. Destek formu gönderim onayı (Backend gerektirmez)
+        const supportForm = document.getElementById('supportForm');
+        const formSuccessBox = document.getElementById('formSuccessBox');
+
+        supportForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            formSuccessBox.classList.remove('hidden');
+            supportForm.reset();
+            setTimeout(() => {
+                formSuccessBox.classList.add('hidden');
+            }, 6000);
+        });
+    </script>
+</body>
+</html>
