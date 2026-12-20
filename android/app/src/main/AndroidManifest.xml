@@ -6,7 +6,6 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
 
     <application
         android:label="Nida"
@@ -31,6 +30,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Kalıcı vakit bildirimi kaydırılırsa arka planda bile geri basar -->
+        <receiver
+            android:name=".BildirimSilindiReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.nida.ezan_vakti.ACTION_BILDIRIM_SILINDI" />
+            </intent-filter>
+        </receiver>
+
         <!-- Zamanlanmış bildirimlerin cihaz yeniden başlayınca korunması için -->
         <receiver
             android:exported="false"
@@ -52,10 +60,24 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.nida.ezan_vakti.ACTION_VAKIT_GECIS_YENILE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/ezan_widget" />
+        </receiver>
+
+        <!-- 60 Dakika Altı Mini Cami Widget Alıcısı -->
+        <receiver
+            android:name=".CamiMiniWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.nida.ezan_vakti.ACTION_MINI_YENILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ezan_mini_widget_info" />
         </receiver>
 
         <meta-data

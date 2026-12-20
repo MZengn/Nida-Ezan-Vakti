@@ -24,15 +24,24 @@ class VakitServisi {
     'Yatsı',
   ];
 
+  static ({int saat, int dakika})? _saatDakikaAyristir(String? saatStr) {
+    if (saatStr == null || saatStr.trim().isEmpty) return null;
+    final parcalar = saatStr.trim().split(':');
+    if (parcalar.length < 2) return null;
+    final saat = int.tryParse(parcalar[0].trim());
+    final dakika = int.tryParse(parcalar[1].trim());
+    if (saat == null || dakika == null) return null;
+    if (saat < 0 || saat > 23 || dakika < 0 || dakika > 59) return null;
+    return (saat: saat, dakika: dakika);
+  }
+
   static String saatKaydir(String saatStr, int kaydirmaDakika) {
     if (kaydirmaDakika == 0) return saatStr;
-    final parcalar = saatStr.split(':');
-    if (parcalar.length < 2) return saatStr;
-    final saat = int.tryParse(parcalar[0]);
-    final dakika = int.tryParse(parcalar[1]);
-    if (saat == null || dakika == null) return saatStr;
+    final parsed = _saatDakikaAyristir(saatStr);
+    if (parsed == null) return saatStr;
 
-    final baz = DateTime(2026, 1, 1, saat, dakika).add(Duration(minutes: kaydirmaDakika));
+    final baz = DateTime(2026, 1, 1, parsed.saat, parsed.dakika)
+        .add(Duration(minutes: kaydirmaDakika));
     return '${baz.hour.toString().padLeft(2, '0')}:${baz.minute.toString().padLeft(2, '0')}';
   }
 
@@ -57,23 +66,28 @@ class VakitServisi {
     }
 
     final data = jsonDecode(response.body);
-    final timings = data['data']['timings'];
-    final hijri = data['data']['date']?['hijri'];
+    final timings = data['data']?['timings'] as Map<String, dynamic>? ?? {};
+    final hijri = data['data']?['date']?['hijri'] as Map<String, dynamic>?;
 
     final String hicriGun = hijri?['day']?.toString() ?? '';
     final String hicriAy = hijri?['month']?['en']?.toString() ?? '';
     final String hicriYil = hijri?['year']?.toString() ?? '';
     final String hicriTarih = (hicriGun.isNotEmpty && hicriAy.isNotEmpty)
-        ? '$hicriGun ${_hicriAyTurkce(hicriAy)}$hicriYil'
+        ? '$hicriGun ${_hicriAyTurkce(hicriAy)} $hicriYil'.trim()
         : '';
 
+    String temizSaat(dynamic raw, String fallback) {
+      final s = raw?.toString() ?? '';
+      return s.length >= 5 ? s.substring(0, 5) : fallback;
+    }
+
     final VakitHaritasi vakitler = {
-      'İmsak': timings['Fajr'].toString().substring(0, 5),
-      'Güneş': timings['Sunrise'].toString().substring(0, 5),
-      'Öğle': timings['Dhuhr'].toString().substring(0, 5),
-      'İkindi': timings['Asr'].toString().substring(0, 5),
-      'Akşam': timings['Maghrib'].toString().substring(0, 5),
-      'Yatsı': timings['Isha'].toString().substring(0, 5),
+      'İmsak': temizSaat(timings['Fajr'], '--:--'),
+      'Güneş': temizSaat(timings['Sunrise'], '--:--'),
+      'Öğle': temizSaat(timings['Dhuhr'], '--:--'),
+      'İkindi': temizSaat(timings['Asr'], '--:--'),
+      'Akşam': temizSaat(timings['Maghrib'], '--:--'),
+      'Yatsı': temizSaat(timings['Isha'], '--:--'),
     };
 
     return {
@@ -136,8 +150,13 @@ class VakitServisi {
     final decoded = jsonDecode(response.body);
     final List<dynamic> gunler = decoded['data'] as List<dynamic>;
 
+    String temizSaat(dynamic raw) {
+      final s = raw?.toString() ?? '--:--';
+      return s.length >= 5 ? s.substring(0, 5) : '--:--';
+    }
+
     return gunler.map<AylikVakitSatiri>((item) {
-      final timings = item['timings'] as Map<String, dynamic>;
+      final timings = item['timings'] as Map<String, dynamic>? ?? {};
       final readable = item['date']?['readable']?.toString() ?? '';
       final dayStr = item['date']?['gregorian']?['day']?.toString() ?? '';
       final hijriDay = item['date']?['hijri']?['day']?.toString() ?? '';
@@ -147,13 +166,13 @@ class VakitServisi {
 
       return {
         'gun': dayStr.isNotEmpty ? dayStr : readable,
-        'hicri': '$hijriDay$hijriMonth'.trim(),
-        'İmsak': saatKaydir(timings['Fajr'].toString().substring(0, 5), kaydirmaDakika),
-        'Güneş': saatKaydir(timings['Sunrise'].toString().substring(0, 5), kaydirmaDakika),
-        'Öğle': saatKaydir(timings['Dhuhr'].toString().substring(0, 5), kaydirmaDakika),
-        'İkindi': saatKaydir(timings['Asr'].toString().substring(0, 5), kaydirmaDakika),
-        'Akşam': saatKaydir(timings['Maghrib'].toString().substring(0, 5), kaydirmaDakika),
-        'Yatsı': saatKaydir(timings['Isha'].toString().substring(0, 5), kaydirmaDakika),
+        'hicri': '$hijriDay $hijriMonth'.trim(),
+        'İmsak': saatKaydir(temizSaat(timings['Fajr']), kaydirmaDakika),
+        'Güneş': saatKaydir(temizSaat(timings['Sunrise']), kaydirmaDakika),
+        'Öğle': saatKaydir(temizSaat(timings['Dhuhr']), kaydirmaDakika),
+        'İkindi': saatKaydir(temizSaat(timings['Asr']), kaydirmaDakika),
+        'Akşam': saatKaydir(temizSaat(timings['Maghrib']), kaydirmaDakika),
+        'Yatsı': saatKaydir(temizSaat(timings['Isha']), kaydirmaDakika),
       };
     }).toList();
   }
@@ -162,49 +181,51 @@ class VakitServisi {
     VakitHaritasi vakitListesi,
     DateTime simdi,
   ) {
-    final yatsiIlkParts = (vakitListesi['Yatsı'] ?? '20:00').split(':');
+    final yatsiDefault = _saatDakikaAyristir(vakitListesi['Yatsı']) ??
+        (saat: 20, dakika: 0);
+    final imsakDefault = _saatDakikaAyristir(vakitListesi['İmsak']) ??
+        (saat: 5, dakika: 0);
+
     DateTime oncekiZaman = DateTime(
       simdi.year,
       simdi.month,
       simdi.day - 1,
-      int.parse(yatsiIlkParts[0]),
-      int.parse(yatsiIlkParts[1]),
+      yatsiDefault.saat,
+      yatsiDefault.dakika,
     );
     DateTime? hedefZaman;
     String sonrakiVakit = '';
 
-    final entries = vakitListesi.entries.toList();
-    for (int i = 0; i < entries.length; i++) {
-      final entry = entries[i];
-      final saatParcalari = entry.value.split(':');
-      final vakitZamani = DateTime(
-        simdi.year,
-        simdi.month,
-        simdi.day,
-        int.parse(saatParcalari[0]),
-        int.parse(saatParcalari[1]),
-      );
+    final gecerliKayitlar = <({String ad, DateTime zaman})>[];
+    for (final entry in vakitListesi.entries) {
+      final parsed = _saatDakikaAyristir(entry.value);
+      if (parsed == null) continue;
+      gecerliKayitlar.add((
+        ad: entry.key,
+        zaman: DateTime(
+          simdi.year,
+          simdi.month,
+          simdi.day,
+          parsed.saat,
+          parsed.dakika,
+        ),
+      ));
+    }
 
-      if (vakitZamani.isAfter(simdi)) {
-        hedefZaman = vakitZamani;
-        sonrakiVakit = entry.key;
+    for (int i = 0; i < gecerliKayitlar.length; i++) {
+      final kayit = gecerliKayitlar[i];
+      if (kayit.zaman.isAfter(simdi)) {
+        hedefZaman = kayit.zaman;
+        sonrakiVakit = kayit.ad;
         if (i > 0) {
-          final prevParts = entries[i - 1].value.split(':');
-          oncekiZaman = DateTime(
-            simdi.year,
-            simdi.month,
-            simdi.day,
-            int.parse(prevParts[0]),
-            int.parse(prevParts[1]),
-          );
+          oncekiZaman = gecerliKayitlar[i - 1].zaman;
         } else {
-          final yatsiParts = (vakitListesi['Yatsı'] ?? '20:00').split(':');
           oncekiZaman = DateTime(
             simdi.year,
             simdi.month,
             simdi.day - 1,
-            int.parse(yatsiParts[0]),
-            int.parse(yatsiParts[1]),
+            yatsiDefault.saat,
+            yatsiDefault.dakika,
           );
         }
         break;
@@ -212,39 +233,40 @@ class VakitServisi {
     }
 
     if (hedefZaman == null) {
-      final yatsiParts = (vakitListesi['Yatsı'] ?? '20:00').split(':');
       oncekiZaman = DateTime(
         simdi.year,
         simdi.month,
         simdi.day,
-        int.parse(yatsiParts[0]),
-        int.parse(yatsiParts[1]),
+        yatsiDefault.saat,
+        yatsiDefault.dakika,
       );
-      final imsakParcalari = (vakitListesi['İmsak'] ?? '05:00').split(':');
       hedefZaman = DateTime(
         simdi.year,
         simdi.month,
         simdi.day + 1,
-        int.parse(imsakParcalari[0]),
-        int.parse(imsakParcalari[1]),
+        imsakDefault.saat,
+        imsakDefault.dakika,
       );
-      sonrakiVakit = 'İmsak';
+      sonrakiVakit = gecerliKayitlar.isNotEmpty ? gecerliKayitlar.first.ad : 'İmsak';
     }
 
     final fark = hedefZaman.difference(simdi);
-    final toplamDilimSaniye = math.max(1, hedefZaman.difference(oncekiZaman).inSeconds);
-    final gecenSaniye = simdi.difference(oncekiZaman).inSeconds.clamp(0, toplamDilimSaniye);
+    final guvenliFark = fark.isNegative ? Duration.zero : fark;
+    final toplamDilimSaniye =
+        math.max(1, hedefZaman.difference(oncekiZaman).inSeconds);
+    final gecenSaniye =
+        simdi.difference(oncekiZaman).inSeconds.clamp(0, toplamDilimSaniye);
     final ilerlemeOrani = (gecenSaniye / toplamDilimSaniye).clamp(0.0, 1.0);
 
-    final saatStr = fark.inHours.toString().padLeft(2, '0');
-    final dkStr = (fark.inMinutes % 60).toString().padLeft(2, '0');
-    final snStr = (fark.inSeconds % 60).toString().padLeft(2, '0');
+    final saatStr = guvenliFark.inHours.toString().padLeft(2, '0');
+    final dkStr = (guvenliFark.inMinutes % 60).toString().padLeft(2, '0');
+    final snStr = (guvenliFark.inSeconds % 60).toString().padLeft(2, '0');
     final formatliSure = '$saatStr:$dkStr:$snStr';
 
     return {
       'sonrakiVakit': sonrakiVakit,
       'kalanSure': formatliSure,
-      'kalanDakika': fark.inMinutes,
+      'kalanDakika': guvenliFark.inMinutes,
       'hedefZamanIso': hedefZaman.toIso8601String(),
       'ilerlemeOrani': ilerlemeOrani,
     };
@@ -257,8 +279,8 @@ class VakitServisi {
 
     final lat1 = coords[0] * math.pi / 180.0;
     final lon1 = coords[1] * math.pi / 180.0;
-    final lat2 = kabeLat * math.pi / 180.0;
-    final lon2 = kabeLon * math.pi / 180.0;
+    const lat2 = kabeLat * math.pi / 180.0;
+    const lon2 = kabeLon * math.pi / 180.0;
 
     final dLon = lon2 - lon1;
     final y = math.sin(dLon) * math.cos(lat2);
@@ -294,11 +316,13 @@ class VakitServisi {
           .timeout(const Duration(seconds: 4), onTimeout: () => false);
       if (!servisAcik) return null;
 
-      var izin = await Geolocator.checkPermission()
-          .timeout(const Duration(seconds: 4), onTimeout: () => LocationPermission.denied);
+      var izin = await Geolocator.checkPermission().timeout(
+          const Duration(seconds: 4),
+          onTimeout: () => LocationPermission.denied);
       if (izin == LocationPermission.denied) {
-        izin = await Geolocator.requestPermission()
-            .timeout(const Duration(seconds: 6), onTimeout: () => LocationPermission.denied);
+        izin = await Geolocator.requestPermission().timeout(
+            const Duration(seconds: 6),
+            onTimeout: () => LocationPermission.denied);
       }
 
       if (izin == LocationPermission.denied ||
@@ -334,9 +358,20 @@ class VakitServisi {
 
   static String tarihFormatla(DateTime tarih) {
     const aylar = [
-      'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-      'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+      'Ocak',
+      'Şubat',
+      'Mart',
+      'Nisan',
+      'Mayıs',
+      'Haziran',
+      'Temmuz',
+      'Ağustos',
+      'Eylül',
+      'Ekim',
+      'Kasım',
+      'Aralık',
     ];
-    return '${tarih.day} ${aylar[tarih.month - 1]}${tarih.year}';
+    final ayIndex = (tarih.month - 1).clamp(0, 11);
+    return '${tarih.day} ${aylar[ayIndex]} ${tarih.year}';
   }
 }

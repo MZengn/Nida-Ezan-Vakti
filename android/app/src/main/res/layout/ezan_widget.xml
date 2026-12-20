@@ -5,7 +5,10 @@
     android:layout_height="wrap_content"
     android:background="@drawable/widget_bg_rounded"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:paddingLeft="8dp"
+    android:paddingTop="5dp"
+    android:paddingRight="8dp"
+    android:paddingBottom="5dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -20,36 +23,71 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="İstanbul • Akşam Vaktine"
+            android:text="Malatya • İkindi"
             android:textColor="#FFFFFF"
-            android:textSize="13sp"
+            android:textSize="10sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_dakika_rozet"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="3dp"
+            android:background="#FBBF24"
+            android:maxLines="1"
+            android:paddingLeft="4dp"
+            android:paddingTop="1dp"
+            android:paddingRight="4dp"
+            android:paddingBottom="1dp"
+            android:text="28 dk"
+            android:textColor="#090D16"
+            android:textSize="8sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/widget_aktif_rozet"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="#1E293B"
-            android:paddingLeft="8dp"
-            android:paddingTop="2dp"
-            android:paddingRight="8dp"
-            android:paddingBottom="2dp"
-            android:text="İkindi"
+            android:maxLines="1"
+            android:paddingLeft="5dp"
+            android:paddingTop="1dp"
+            android:paddingRight="5dp"
+            android:paddingBottom="1dp"
+            android:text="Öğle"
             android:textColor="#FBBF24"
-            android:textSize="11sp"
+            android:textSize="8.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <Chronometer
-        android:id="@+id/widget_chronometer"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="10dp"
-        android:countDown="true"
-        android:textColor="#FBBF24"
-        android:textSize="26sp"
-        android:textStyle="bold" />
+        android:layout_marginTop="1dp"
+        android:layout_marginBottom="3dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/widget_cami_60dk"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginEnd="5dp"
+            android:contentDescription="Cami"
+            android:src="@drawable/ic_cami_siluet"
+            android:visibility="visible" />
+
+        <Chronometer
+            android:id="@+id/widget_chronometer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:countDown="true"
+            android:maxLines="1"
+            android:textColor="#FBBF24"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -64,8 +102,8 @@
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp">
 
             <TextView
                 android:id="@+id/lbl_imsak"
@@ -74,17 +112,16 @@
                 android:maxLines="1"
                 android:text="İmsak"
                 android:textColor="#CBD5E1"
-                android:textSize="10sp" />
+                android:textSize="7sp" />
 
             <TextView
                 android:id="@+id/val_imsak"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:maxLines="1"
                 android:text="--:--"
                 android:textColor="#FFFFFF"
-                android:textSize="11sp"
+                android:textSize="8sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -95,8 +132,8 @@
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp">
 
             <TextView
                 android:id="@+id/lbl_gunes"
@@ -105,17 +142,16 @@
                 android:maxLines="1"
                 android:text="Güneş"
                 android:textColor="#CBD5E1"
-                android:textSize="10sp" />
+                android:textSize="7sp" />
 
             <TextView
                 android:id="@+id/val_gunes"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:maxLines="1"
                 android:text="--:--"
                 android:textColor="#FFFFFF"
-                android:textSize="11sp"
+                android:textSize="8sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -126,8 +162,8 @@
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp">
 
             <TextView
                 android:id="@+id/lbl_ogle"
@@ -136,17 +172,16 @@
                 android:maxLines="1"
                 android:text="Öğle"
                 android:textColor="#CBD5E1"
-                android:textSize="10sp" />
+                android:textSize="7sp" />
 
             <TextView
                 android:id="@+id/val_ogle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:maxLines="1"
                 android:text="--:--"
                 android:textColor="#FFFFFF"
-                android:textSize="11sp"
+                android:textSize="8sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -157,8 +192,8 @@
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp">
 
             <TextView
                 android:id="@+id/lbl_ikindi"
@@ -167,17 +202,16 @@
                 android:maxLines="1"
                 android:text="İkindi"
                 android:textColor="#CBD5E1"
-                android:textSize="10sp" />
+                android:textSize="7sp" />
 
             <TextView
                 android:id="@+id/val_ikindi"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:maxLines="1"
                 android:text="--:--"
                 android:textColor="#FFFFFF"
-                android:textSize="11sp"
+                android:textSize="8sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -188,8 +222,8 @@
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp">
 
             <TextView
                 android:id="@+id/lbl_aksam"
@@ -198,17 +232,16 @@
                 android:maxLines="1"
                 android:text="Akşam"
                 android:textColor="#CBD5E1"
-                android:textSize="10sp" />
+                android:textSize="7sp" />
 
             <TextView
                 android:id="@+id/val_aksam"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:maxLines="1"
                 android:text="--:--"
                 android:textColor="#FFFFFF"
-                android:textSize="11sp"
+                android:textSize="8sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -219,8 +252,8 @@
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp">
 
             <TextView
                 android:id="@+id/lbl_yatsi"
@@ -229,17 +262,16 @@
                 android:maxLines="1"
                 android:text="Yatsı"
                 android:textColor="#CBD5E1"
-                android:textSize="10sp" />
+                android:textSize="7sp" />
 
             <TextView
                 android:id="@+id/val_yatsi"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:maxLines="1"
                 android:text="--:--"
                 android:textColor="#FFFFFF"
-                android:textSize="11sp"
+                android:textSize="8sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

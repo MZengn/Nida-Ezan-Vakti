@@ -117,7 +117,7 @@ class _IlkAcilisSehirEkraniState extends State<IlkAcilisSehirEkrani> {
               const SizedBox(height: 6),
               Text(
                 'Namaz vakitleri ve kıble açısının doğru hesaplanması için şehrini seç.',
-                style: TextStyle(color: Colors.white.withOpacity(0.75), fontSize: 13),
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13),
               ),
               const SizedBox(height: 14),
               Container(
@@ -125,7 +125,7 @@ class _IlkAcilisSehirEkraniState extends State<IlkAcilisSehirEkrani> {
                 decoration: BoxDecoration(
                   color: const Color(0xFF1E293B),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.amber.withOpacity(0.35)),
+                  border: Border.all(color: Colors.amber.withValues(alpha: 0.35)),
                 ),
                 child: Row(
                   children: [
@@ -163,7 +163,7 @@ class _IlkAcilisSehirEkraniState extends State<IlkAcilisSehirEkrani> {
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   hintText: 'İl ara (örn. İstanbul, Elazığ, Mardin)...',
-                  hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                  hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
                   prefixIcon: const Icon(Icons.search, color: Colors.amber),
                   filled: true,
                   fillColor: const Color(0xFF1E293B),
@@ -178,7 +178,7 @@ class _IlkAcilisSehirEkraniState extends State<IlkAcilisSehirEkrani> {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1E293B).withOpacity(0.65),
+                    color: const Color(0xFF1E293B).withValues(alpha: 0.65),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: Colors.white10),
                   ),
@@ -212,7 +212,7 @@ class _IlkAcilisSehirEkraniState extends State<IlkAcilisSehirEkrani> {
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.amber,
-                    side: BorderSide(color: Colors.amber.withOpacity(0.75)),
+                    side: BorderSide(color: Colors.amber.withValues(alpha: 0.75)),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),

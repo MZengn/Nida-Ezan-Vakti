@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mini_widget_root"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/mini_widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="6dp"
+    android:paddingTop="3dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="3dp">
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/ezan_mini_widget"
+    android:label="Nida Cami"
+    android:minWidth="64dp"
+    android:minHeight="24dp"
+    android:resizeMode="horizontal"
+    android:updatePeriodMillis="60000"
+    android:widgetCategory="home_screen" />
+
+    <ImageView
+        android:id="@+id/mini_cami_dolum_gorsel"
+        android:layout_width="20dp"
+        android:layout_height="18dp"
+        android:contentDescription="Cami kalan süre göstergesi"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/mini_dakika_metin"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:maxLines="1"
+        android:text="-- dk"
+        android:textColor="#FFFFFF"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+</LinearLayout>

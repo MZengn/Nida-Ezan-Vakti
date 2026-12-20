@@ -1,6 +1,30 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+class CamiSiluetKatmani extends StatelessWidget {
+  final Color siluetRengi;
+  final Color vurguRengi;
+  final double opaklik;
+
+  const CamiSiluetKatmani({
+    super.key,
+    this.siluetRengi = const Color(0xFF132238),
+    this.vurguRengi = Colors.amber,
+    this.opaklik = 0.85,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _CamiVeHilalSuslemePainter(
+        siluetRengi: siluetRengi,
+        vurguRengi: vurguRengi,
+        opaklik: opaklik,
+      ),
+    );
+  }
+}
 
 class CamiSuslemeliAcilisEkrani extends StatefulWidget {
   final VoidCallback onTamamlandi;
@@ -67,10 +91,8 @@ class _CamiSuslemeliAcilisEkraniState extends State<CamiSuslemeliAcilisEkrani>
           ),
           child: Stack(
             children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _CamiVeHilalSuslemePainter(),
-                ),
+              const Positioned.fill(
+                child: CamiSiluetKatmani(),
               ),
               SafeArea(
                 child: FadeTransition(
@@ -87,14 +109,14 @@ class _CamiSuslemeliAcilisEkraniState extends State<CamiSuslemeliAcilisEkrani>
                               padding: const EdgeInsets.all(20),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: const Color(0xFF1E293B).withOpacity(0.75),
+                                color: const Color(0xFF1E293B).withValues(alpha: 0.75),
                                 border: Border.all(
-                                  color: Colors.amber.withOpacity(0.7),
+                                  color: Colors.amber.withValues(alpha: 0.7),
                                   width: 1.5,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.amber.withOpacity(0.18),
+                                    color: Colors.amber.withValues(alpha: 0.18),
                                     blurRadius: 24,
                                     spreadRadius: 3,
                                   ),
@@ -120,7 +142,7 @@ class _CamiSuslemeliAcilisEkraniState extends State<CamiSuslemeliAcilisEkrani>
                             Text(
                               'Vakitler • Kıble • Kandiller',
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.72),
+                                color: Colors.white.withValues(alpha: 0.72),
                                 fontSize: 13.5,
                                 letterSpacing: 1.1,
                               ),
@@ -134,7 +156,7 @@ class _CamiSuslemeliAcilisEkraniState extends State<CamiSuslemeliAcilisEkrani>
                                   minHeight: 3,
                                   backgroundColor: Colors.white12,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.amber.withOpacity(0.85),
+                                    Colors.amber.withValues(alpha: 0.85),
                                   ),
                                 ),
                               ),
@@ -155,19 +177,29 @@ class _CamiSuslemeliAcilisEkraniState extends State<CamiSuslemeliAcilisEkrani>
 }
 
 class _CamiVeHilalSuslemePainter extends CustomPainter {
+  final Color siluetRengi;
+  final Color vurguRengi;
+  final double opaklik;
+
+  const _CamiVeHilalSuslemePainter({
+    this.siluetRengi = const Color(0xFF132238),
+    this.vurguRengi = Colors.amber,
+    this.opaklik = 0.85,
+  });
+
   @override
   void paint(Canvas canvas, Size size) {
     final altinCizgi = Paint()
-      ..color = Colors.amber.withOpacity(0.28)
+      ..color = vurguRengi.withValues(alpha: 0.28)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.3;
 
     final altinDolgu = Paint()
-      ..color = Colors.amber.withOpacity(0.14)
+      ..color = vurguRengi.withValues(alpha: 0.14)
       ..style = PaintingStyle.fill;
 
     final siluetDolgu = Paint()
-      ..color = const Color(0xFF132238).withOpacity(0.85)
+      ..color = siluetRengi.withValues(alpha: opaklik)
       ..style = PaintingStyle.fill;
 
     final hilalMerkez = Offset(size.width * 0.80, size.height * 0.15);
@@ -189,7 +221,11 @@ class _CamiVeHilalSuslemePainter extends CustomPainter {
     ];
 
     for (final pt in yildizNoktalari) {
-      canvas.drawCircle(pt, 2.1, Paint()..color = Colors.amber.withOpacity(0.45));
+      canvas.drawCircle(
+        pt,
+        2.1,
+        Paint()..color = vurguRengi.withValues(alpha: 0.45),
+      );
     }
 
     final kemerYolu = Path()
@@ -250,5 +286,9 @@ class _CamiVeHilalSuslemePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _CamiVeHilalSuslemePainter oldDelegate) {
+    return oldDelegate.siluetRengi != siluetRengi ||
+        oldDelegate.vurguRengi != vurguRengi ||
+        oldDelegate.opaklik != opaklik;
+  }
 }

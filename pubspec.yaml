@@ -1,7 +1,7 @@
 name: ezan_vakti
 description: "Ezan Vakti Mobil Uygulamasi"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+3
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -19,6 +19,7 @@ dependencies:
   workmanager: ^0.10.10
   geolocator: ^14.1.2
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -27,7 +28,7 @@ dev_dependencies:
   flutter_native_splash: "^2.4.0"
 
 flutter_launcher_icons:
-  image_path: "assets/icon/icon.png"
+  image_path_ios: "assets/icon/icon.png"
   android: "launcher_icon"
   ios: true
   image_path_android: "assets/icon/icon.png"

@@ -255,7 +255,7 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                       style: TextStyle(color: widget.textColor),
                       decoration: InputDecoration(
                         hintText: 'Şehir Ara...',
-                        hintStyle: TextStyle(color: widget.textColor.withOpacity(0.5)),
+                        hintStyle: TextStyle(color: widget.textColor.withValues(alpha: 0.5)),
                         prefixIcon: Icon(Icons.search, color: widget.accentColor),
                         filled: true,
                         fillColor: widget.bgColor,
@@ -348,22 +348,22 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                   title: Text('İl Seçimi', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     seciliIl,
-                    style: TextStyle(color: widget.textColor.withOpacity(0.7)),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.7)),
                   ),
                   trailing: Icon(
                     Icons.arrow_forward_ios,
                     size: 16,
-                    color: widget.textColor.withOpacity(0.5),
+                    color: widget.textColor.withValues(alpha: 0.5),
                   ),
                   onTap: () => _ilSecimPenceresiAc(context),
                 ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 ListTile(
                   leading: Icon(Icons.tune, color: widget.accentColor),
                   title: Text('Vakit İnce Ayarı', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     _kaydirmaEtiketi(vakitKaydirmaDakika),
-                    style: TextStyle(color: widget.textColor.withOpacity(0.7), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.7), fontSize: 12),
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -390,28 +390,28 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                     ],
                   ),
                 ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 SwitchListTile(
                   secondary: Icon(Icons.sync, color: widget.accentColor),
                   title: Text('Otomatik Vakit Güncelleme', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     'Uygulama açıldığında vakitleri senkronize et',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   value: otomatikYenileme,
-                  activeColor: widget.accentColor,
+                  activeThumbColor: widget.accentColor,
                   onChanged: (val) {
                     setState(() => otomatikYenileme = val);
                     _anahtarAyariKaydet('otomatikYenileme', val);
                   },
                 ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 ListTile(
                   leading: Icon(Icons.refresh, color: widget.accentColor),
                   title: Text('Vakitleri Şimdi Yenile', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     '$seciliIl için güncel vakitleri çek',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   onTap: () {
                     widget.onVakitleriYenile?.call();
@@ -423,7 +423,6 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
               ],
             ),
           ),
-
           _bolumBasligi('Bildirimler'),
           Container(
             decoration: BoxDecoration(
@@ -437,40 +436,40 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                   title: Text('Tam Vaktinde', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     'Vakit girdiğinde bildirim gönder',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   value: tamVakitAktif,
-                  activeColor: widget.accentColor,
+                  activeThumbColor: widget.accentColor,
                   onChanged: (val) async {
                     setState(() => tamVakitAktif = val);
                     await _bildirimTurleriniKaydet(tamVakit: val);
                   },
                 ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 SwitchListTile(
                   secondary: Icon(Icons.hourglass_bottom, color: widget.accentColor),
                   title: Text('Yarım Saat Kala', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     'Vakte 30 dakika kala bildirim gönder',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   value: yarimSaatAktif,
-                  activeColor: widget.accentColor,
+                  activeThumbColor: widget.accentColor,
                   onChanged: (val) async {
                     setState(() => yarimSaatAktif = val);
                     await _bildirimTurleriniKaydet(yarimSaat: val);
                   },
                 ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 SwitchListTile(
                   secondary: Icon(Icons.timer_outlined, color: widget.accentColor),
                   title: Text('Özel Süre Bildirimi', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     'Vakte $ozelDakika dakika kala bildirim gönder',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   value: ozelBildirimAktif,
-                  activeColor: widget.accentColor,
+                  activeThumbColor: widget.accentColor,
                   onChanged: (val) async {
                     setState(() => ozelBildirimAktif = val);
                     await _bildirimTurleriniKaydet(ozel: val);
@@ -482,9 +481,9 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: widget.bgColor.withOpacity(0.7),
+                        color: widget.bgColor.withValues(alpha: 0.7),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: widget.accentColor.withOpacity(0.35)),
+                        border: Border.all(color: widget.accentColor.withValues(alpha: 0.35)),
                       ),
                       child: Row(
                         children: [
@@ -503,7 +502,7 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                               decoration: InputDecoration(
                                 labelText: 'Kaç dakika kala?',
                                 labelStyle: TextStyle(
-                                  color: widget.textColor.withOpacity(0.7),
+                                  color: widget.textColor.withValues(alpha: 0.7),
                                   fontSize: 13,
                                 ),
                                 suffixText: 'dk kala',
@@ -541,13 +540,13 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                       ),
                     ),
                   ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 ListTile(
                   leading: Icon(Icons.alarm_on, color: widget.accentColor),
                   title: Text('Vakit Bazlı Bildirimler', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     '$acikVakitSayisi/5 vakit aktif',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   trailing: Icon(
                     _vakitBazliAcik ? Icons.expand_less : Icons.expand_more,
@@ -559,15 +558,15 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                   Container(
                     margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                     decoration: BoxDecoration(
-                      color: widget.bgColor.withOpacity(0.55),
+                      color: widget.bgColor.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: widget.accentColor.withOpacity(0.22)),
+                      border: Border.all(color: widget.accentColor.withValues(alpha: 0.22)),
                     ),
                     child: Column(
                       children: [
                         for (int i = 0; i < VakitServisi.besVakitListesi.length; i++) ...[
                           if (i > 0)
-                            Divider(height: 1, color: widget.textColor.withOpacity(0.08)),
+                            Divider(height: 1, color: widget.textColor.withValues(alpha: 0.08)),
                           Builder(
                             builder: (context) {
                               final vakit = VakitServisi.besVakitListesi[i];
@@ -579,7 +578,7 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                                   style: TextStyle(color: widget.textColor, fontSize: 13.5),
                                 ),
                                 value: aktif,
-                                activeColor: widget.accentColor,
+                                activeThumbColor: widget.accentColor,
                                 onChanged: (val) async {
                                   setState(() => vakitBildirimleri[vakit] = val);
                                   await _anahtarAyariKaydet('vakitBildirim_$vakit', val);
@@ -592,23 +591,23 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                       ],
                     ),
                   ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 SwitchListTile(
                   secondary: Icon(Icons.mosque, color: widget.accentColor),
                   title: Text('Dini Gün Hatırlatıcısı', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     'Yaklaşan kandil ve bayramlarda uyarı göster',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   value: diniGunHatirlaticiAktif,
-                  activeColor: widget.accentColor,
+                  activeThumbColor: widget.accentColor,
                   onChanged: (val) async {
                     setState(() => diniGunHatirlaticiAktif = val);
                     await _anahtarAyariKaydet('diniGunHatirlaticiAktif', val);
                     widget.onDiniGunHatirlaticiDegisti?.call(val);
                   },
                 ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 SwitchListTile(
                   secondary: Icon(
                     bildirimSesiAktif ? Icons.volume_up : Icons.volume_off,
@@ -619,17 +618,17 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                     bildirimSesiAktif
                         ? 'Vakit uyarılarında ses aktif'
                         : 'Vakit uyarıları sessiz gönderilir',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   value: bildirimSesiAktif,
-                  activeColor: widget.accentColor,
+                  activeThumbColor: widget.accentColor,
                   onChanged: (val) async {
                     setState(() => bildirimSesiAktif = val);
                     await _anahtarAyariKaydet('bildirimSesiAktif', val);
                     widget.onBildirimSesiDegisti?.call(val);
                   },
                 ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 ListTile(
                   leading: Icon(Icons.notifications_none, color: widget.accentColor),
                   title: Text('Test Bildirimi Gönder', style: TextStyle(color: widget.textColor)),
@@ -637,7 +636,7 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                     bildirimSesiAktif
                         ? 'Mevcut sesli ayar ile deneme bildirimi gönder'
                         : 'Mevcut sessiz ayar ile deneme bildirimi gönder',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   onTap: () {
                     widget.onTestBildirimiGonder?.call();
@@ -649,7 +648,6 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
               ],
             ),
           ),
-
           _bolumBasligi('Ana Ekran ve Sistem'),
           Container(
             decoration: BoxDecoration(
@@ -663,55 +661,55 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                   title: Text('Günün Ayeti Kartı', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     'Ana sayfada günün ayetini göster',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   value: gununAyetiAktif,
-                  activeColor: widget.accentColor,
+                  activeThumbColor: widget.accentColor,
                   onChanged: (val) async {
                     setState(() => gununAyetiAktif = val);
                     await _anahtarAyariKaydet('gununAyetiAktif', val);
                     widget.onGununAyetiDegisti?.call(val);
                   },
                 ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 SwitchListTile(
                   secondary: Icon(Icons.timelapse, color: widget.accentColor),
                   title: Text('Vakit Dilimi İlerleme Çubuğu', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     'Sayaç kartında geçen/kalan dilimi göster',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   value: vakitBarAktif,
-                  activeColor: widget.accentColor,
+                  activeThumbColor: widget.accentColor,
                   onChanged: (val) async {
                     setState(() => vakitBarAktif = val);
                     await _anahtarAyariKaydet('vakitBarAktif', val);
                     widget.onVakitBarDegisti?.call(val);
                   },
                 ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 SwitchListTile(
                   secondary: Icon(Icons.calendar_month, color: widget.accentColor),
                   title: Text('Hicri Tarih Göstergesi', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     'Şehir/tarih satırında Hicri tarihi göster',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   value: hicriAktif,
-                  activeColor: widget.accentColor,
+                  activeThumbColor: widget.accentColor,
                   onChanged: (val) async {
                     setState(() => hicriAktif = val);
                     await _anahtarAyariKaydet('hicriAktif', val);
                     widget.onHicriDegisti?.call(val);
                   },
                 ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 ListTile(
                   leading: Icon(Icons.restart_alt, color: widget.accentColor),
                   title: Text('İlk Açılış Şehir Ekranını Sıfırla', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     'Bir sonraki açılışta şehir seçim ekranını göster',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                   onTap: () async {
                     final prefs = await SharedPreferences.getInstance();
@@ -725,13 +723,13 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                     );
                   },
                 ),
-                Divider(height: 1, color: widget.textColor.withOpacity(0.1)),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 ListTile(
                   leading: Icon(Icons.info_outline, color: widget.accentColor),
                   title: Text('Uygulama Bilgisi', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     'Nida: Ezan Vakti • Paket: com.nida.ezanvakti',
-                    style: TextStyle(color: widget.textColor.withOpacity(0.65), fontSize: 12),
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
                 ),
               ],

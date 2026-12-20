@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mini_widget_root"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/widget_bg_rounded"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="8dp"
+    android:paddingTop="5dp"
+    android:paddingRight="10dp"
+    android:paddingBottom="5dp"
+    android:visibility="visible">
+
+    <ImageView
+        android:id="@+id/mini_cami_dolum_gorsel"
+        android:layout_width="40dp"
+        android:layout_height="35dp"
+        android:contentDescription="Cami içi sayaç ve doluluk"
+        android:scaleType="fitCenter"
+        android:visibility="visible" />
+
+    <ImageView
+        android:id="@+id/mini_cami_ikon"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_marginStart="2dp"
+        android:contentDescription="Cami"
+        android:src="@drawable/ic_cami_siluet"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/mini_dakika_metin"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:maxLines="1"
+        android:text="49 dk"
+        android:textColor="#FFFFFF"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <Chronometer
+        android:id="@+id/mini_chronometer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:countDown="true"
+        android:maxLines="1"
+        android:textColor="#FBBF24"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="visible" />
+</LinearLayout>

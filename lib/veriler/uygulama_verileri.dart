@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../modeller/dini_gun.dart';
 
 typedef RenkListesi = List<Color>;
