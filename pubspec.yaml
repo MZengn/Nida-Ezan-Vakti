@@ -1,7 +1,8 @@
 name: ezan_vakti
 description: "Ezan Vakti Mobil Uygulamasi"
 publish_to: 'none'
-version: 1.0.0+5
+
+version: 1.0.0+6
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -13,8 +14,8 @@ dependencies:
   shared_preferences: ^2.2.3
   home_widget: ^0.7.0
   flutter_local_notifications: ^17.2.0
+  timezone: ^0.9.4
 
-  
   flutter_compass: ^0.8.0
   workmanager: ^0.10.10
   geolocator: ^14.1.2
@@ -43,4 +44,4 @@ flutter_native_splash:
   ios: true
 
 flutter:
-  uses-material-design: true    
+  uses-material-design: true
