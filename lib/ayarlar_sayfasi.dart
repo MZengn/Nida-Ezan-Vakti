@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'servisler/vakit_servisi.dart';
 import 'veriler/uygulama_verileri.dart';
@@ -96,6 +98,7 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
   late bool diniGunHatirlaticiAktif;
   late Map<String, bool> vakitBildirimleri;
   bool _vakitBazliAcik = false;
+  bool _testBildirimiGonderiliyor = false;
   late TextEditingController _ozelDakikaController;
 
   @override
@@ -163,6 +166,71 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
   void dispose() {
     _ozelDakikaController.dispose();
     super.dispose();
+  }
+
+  Future<void> _testBildirimiTetikle() async {
+    if (_testBildirimiGonderiliyor) return;
+    setState(() => _testBildirimiGonderiliyor = true);
+
+    widget.onTestBildirimiGonder?.call();
+
+    final plugin = FlutterLocalNotificationsPlugin();
+    bool? izinVerildi = true;
+
+    try {
+      const darwinInit = DarwinInitializationSettings(
+        requestAlertPermission: true,
+        requestBadgePermission: true,
+        requestSoundPermission: true,
+      );
+      await plugin.initialize(
+        const InitializationSettings(iOS: darwinInit, macOS: darwinInit),
+      );
+
+      if (Platform.isIOS) {
+        final iosPlugin = plugin
+            .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+        izinVerildi = await iosPlugin?.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: bildirimSesiAktif,
+        );
+        debugPrint('iOS Bildirim İzni: $izinVerildi');
+      }
+
+      final details = NotificationDetails(
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: bildirimSesiAktif,
+        ),
+      );
+
+      await plugin.show(
+        id: 999,
+        title: 'Nida Test',
+        body: bildirimSesiAktif
+            ? 'Yerel bildirim çalışıyor (Sesli).'
+            : 'Yerel bildirim çalışıyor (Sessiz).',
+        notificationDetails: details,
+      );
+
+      if (!mounted) return;
+      final mesaj = izinVerildi == false
+          ? 'iOS bildirim izni kapalı görünüyor. Ayarlar > Bildirimler kontrol edin.'
+          : 'Test bildirimi gönderildi. Görmezseniz uygulamayı arka plana alın.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mesaj)));
+    } catch (e) {
+      debugPrint('Yerel test bildirimi hatası: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Test bildirimi gönderilemedi: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _testBildirimiGonderiliyor = false);
+      }
+    }
   }
 
   Future<void> _bildirimTurleriniKaydet({
@@ -638,12 +706,17 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                         : 'Mevcut sessiz ayar ile deneme bildirimi gönder',
                     style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
-                  onTap: () {
-                    widget.onTestBildirimiGonder?.call();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Test bildirimi gönderildi.')),
-                    );
-                  },
+                  trailing: _testBildirimiGonderiliyor
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: widget.accentColor,
+                          ),
+                        )
+                      : null,
+                  onTap: _testBildirimiGonderiliyor ? null : _testBildirimiTetikle,
                 ),
               ],
             ),
