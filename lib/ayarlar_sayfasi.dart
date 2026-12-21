@@ -207,12 +207,12 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
       );
 
       await plugin.show(
-        id: 999,
-        title: 'Nida Test',
-        body: bildirimSesiAktif
+         999,
+         'Nida Test',
+          bildirimSesiAktif
             ? 'Yerel bildirim çalışıyor (Sesli).'
             : 'Yerel bildirim çalışıyor (Sessiz).',
-        notificationDetails: details,
+          details,
       );
 
       if (!mounted) return;
