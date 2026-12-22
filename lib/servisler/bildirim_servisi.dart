@@ -96,7 +96,6 @@ class BildirimServisi {
 
     await _saatDiliminiHazirla();
 
-    // Mevcut zamanlanmış vakit bildirimlerini temizle (kalıcı sayaç ID'sine dokunma)
     try {
       final bekleyenler = await plugin.pendingNotificationRequests();
       for (final req in bekleyenler) {
@@ -166,17 +165,17 @@ class BildirimServisi {
         if (tamVakitAktif)
           (
             zaman: hedef,
-            mesaj: '$vakitAdi vakti girdi, Allah kabul etsin.',
+            mesaj: '$vakitAdi vakti girdi, Allah kabul etsin. 🕌',
           ),
         if (yarimSaatAktif)
           (
             zaman: hedef.subtract(const Duration(minutes: 30)),
-            mesaj: '$vakitAdi vaktine 30 dakika kaldı.',
+            mesaj: '$vakitAdi vaktine 30 dakika kaldı. 🕌',
           ),
         if (ozelAktif && ozelDakika > 0)
           (
             zaman: hedef.subtract(Duration(minutes: ozelDakika)),
-            mesaj: '$vakitAdi vaktine$ozelDakika dakika kaldı.',
+            mesaj: '$vakitAdi vaktine $ozelDakika dakika kaldı. 🕌',
           ),
       ];
 
@@ -185,7 +184,7 @@ class BildirimServisi {
         try {
           await plugin.zonedSchedule(
             idSayaci++,
-            '$vakitAdi Vakti Bildirimi',
+            '$vakitAdi Vakti 🕌',
             item.mesaj,
             item.zaman,
             detay,
@@ -194,7 +193,7 @@ class BildirimServisi {
                 UILocalNotificationDateInterpretation.absoluteTime,
           );
         } catch (e) {
-          debugPrint('zonedSchedule hatasi ($vakitAdi):$e');
+          debugPrint('zonedSchedule hatasi ($vakitAdi): $e');
         }
       }
     }
@@ -234,8 +233,11 @@ class BildirimServisi {
     final vakitKalemleri = siraliVakitler.map((v) {
       final saat = vakitSaatleri?[v] ?? '--:--';
       final aktifMi = v.toLowerCase() == sonrakiVakit.toLowerCase();
+      final kalanEtiket = kalanSure.isNotEmpty
+          ? kalanSure
+          : '${guvenliDakika} dk';
       final sayacDegeri = aktifMi
-          ? (kalanSure.isNotEmpty ? kalanSure : '${guvenliDakika}dk')
+          ? (saat == '--:--' ? kalanEtiket : '$saat • $kalanEtiket')
           : saat;
       return <String, String>{
         'ad': v,
@@ -305,10 +307,12 @@ class BildirimServisi {
         iOS: iosDetay,
       );
 
+      final temizMesaj = mesaj.contains('🕌') ? mesaj : '$mesaj 🕌';
+
       await plugin.show(
         bildirimId,
-        '$vakitAdi Vakti Bildirimi',
-        mesaj,
+        '$vakitAdi Vakti 🕌',
+        temizMesaj,
         platformChannelSpecifics,
       );
     } catch (e) {

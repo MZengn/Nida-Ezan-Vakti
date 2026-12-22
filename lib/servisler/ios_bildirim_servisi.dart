@@ -26,6 +26,17 @@ class IosBildirimServisi {
     }
   }
 
+  static String bildirimGovdesiOlustur({
+    required String mesaj,
+    String kalanSure = '',
+  }) {
+    final temizMesaj = mesaj.trim();
+    final temizSure = kalanSure.trim();
+    final sureEk = temizSure.isNotEmpty ? ' • Kalan: $temizSure' : '';
+    final taban = temizMesaj.isNotEmpty ? temizMesaj : 'Vakit bilgisi güncellendi';
+    return '$taban$sureEk 🕌';
+  }
+
   static Future<void> vakitOzetiBildirimiGonder({
     required FlutterLocalNotificationsPlugin plugin,
     required String sehir,
@@ -37,19 +48,26 @@ class IosBildirimServisi {
     if (kIsWeb || !Platform.isIOS) return;
 
     try {
-      const DarwinNotificationDetails iosDetay = DarwinNotificationDetails(
+      final DarwinNotificationDetails iosDetay = DarwinNotificationDetails(
         presentAlert: true,
         presentBadge: true,
-        presentSound: true,
+        presentSound: sesAcik,
+        threadIdentifier: 'nida_vakit_ozeti',
       );
 
-      const NotificationDetails detaylar = NotificationDetails(iOS: iosDetay);
+      final NotificationDetails detaylar = NotificationDetails(iOS: iosDetay);
+      final baslik = '$sehir • $sonrakiVakit Vakti 🕌';
+      final govde = bildirimGovdesiOlustur(
+        mesaj: kalanSure.isNotEmpty
+            ? 'Vakit yaklaşiyor'
+            : 'Vakit bilgisi güncellendi',
+        kalanSure: kalanSure,
+      );
+
       await plugin.show(
         bildirimId,
-        '$sehir • $sonrakiVakit Vakti',
-        kalanSure.isNotEmpty
-            ? 'Kalan süre: $kalanSure'
-            : 'Vakit bilgisi güncellendi.',
+        baslik,
+        govde,
         detaylar,
       );
     } catch (e) {
