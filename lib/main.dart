@@ -17,11 +17,15 @@ import 'veriler/uygulama_verileri.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const AcilisGecisUygulamasi());
-  unawaited(BildirimServisi.baslat());
-  if (!kIsWeb && Platform.isIOS) {
-    unawaited(IosBildirimServisi.baslat(BildirimServisi.plugin));
-  }
+  unawaited(_bildirimAltyapisiniBaslat());
   unawaited(WidgetServisi.arkaPlanGoreviniBaslat());
+}
+
+Future<void> _bildirimAltyapisiniBaslat() async {
+  await BildirimServisi.baslat();
+  if (!kIsWeb && Platform.isIOS) {
+    await IosBildirimServisi.baslat(BildirimServisi.plugin);
+  }
 }
 
 class AcilisGecisUygulamasi extends StatefulWidget {
