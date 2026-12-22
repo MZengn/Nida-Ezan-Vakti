@@ -175,9 +175,6 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
       (widget.renkler['gradient'] as RenkListesi?) ??
       const [Color(0xFF1E40AF), Color(0xFF3B82F6)];
 
-  String _sonTamVakitHedefi = '';
-  String _sonYarimSaatHedefi = '';
-  String _sonOzelBildirimHedefi = '';
   bool _diniGunHatirlaticiGonderildi = false;
   int _sonBildirimDakikasi = -1;
 
@@ -263,11 +260,28 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _vakitBildirimleriniSenkronizeEt() async {
+    if (vakitler.isEmpty) return;
+    await BildirimServisi.vakitBildirimleriniZamanla(
+      vakitler: vakitler,
+      vakitBildirimleri: vakitBildirimleri,
+      tamVakitAktif: tamVakitBildirimiAktif,
+      yarimSaatAktif: yarimSaatBildirimiAktif,
+      ozelAktif: ozelBildirimAktif,
+      ozelDakika: ozelBildirimDakika,
+      bildirimlerAktif: bildirimlerAktif,
+      sesAktifOverride: bildirimSesiAktif,
+    );
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_gunDegisiminiKontrolEt());
-      if (vakitler.isNotEmpty) _sayaciBaslat();
+      if (vakitler.isNotEmpty) {
+        _sayaciBaslat();
+        unawaited(_vakitBildirimleriniSenkronizeEt());
+      }
       _vakitleriCek();
     } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
       if (vakitler.isNotEmpty) {
@@ -383,6 +397,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
             });
           }
           _sayaciBaslat();
+          unawaited(_vakitBildirimleriniSenkronizeEt());
         }
       } catch (_) {}
     }
@@ -621,6 +636,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
       });
 
       _sayaciBaslat();
+      unawaited(_vakitBildirimleriniSenkronizeEt());
     } catch (_) {
       if (vakitler.isEmpty && mounted) {
         setState(() {
@@ -637,11 +653,6 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _sayacGuncelle());
   }
 
-  bool _vakitBildirimiAcikMi(String vakitAdi) {
-    if (vakitAdi == 'Güneş') return true;
-    return vakitBildirimleri[vakitAdi] ?? true;
-  }
-
   Future<void> _sayacGuncelle() async {
     if (vakitler.isEmpty) return;
 
@@ -651,47 +662,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     final sonrakiVakit = (hesap['sonrakiVakit'] as String?) ?? 'İmsak';
     final formatliSure = (hesap['kalanSure'] as String?) ?? '00:00:00';
     final kalanDakika = (hesap['kalanDakika'] as int?) ?? 0;
-    final hedefZamanIso = (hesap['hedefZamanIso'] as String?) ?? '';
     final oran = (hesap['ilerlemeOrani'] as double?) ?? 0.0;
-
-    if (_vakitBildirimiAcikMi(sonrakiVakit)) {
-      if (yarimSaatBildirimiAktif &&
-          kalanDakika == 30 &&
-          _sonYarimSaatHedefi != hedefZamanIso) {
-        _sonYarimSaatHedefi = hedefZamanIso;
-        await BildirimServisi.alarmBildirimiGonder(
-          vakitAdi: sonrakiVakit,
-          mesaj: '$sonrakiVakit vaktine yarım saat (30 dakika) kaldı.',
-          bildirimId: 30,
-          bildirimlerAktif: bildirimlerAktif,
-        );
-      }
-
-      if (tamVakitBildirimiAktif &&
-          kalanDakika == 0 &&
-          _sonTamVakitHedefi != hedefZamanIso) {
-        _sonTamVakitHedefi = hedefZamanIso;
-        await BildirimServisi.alarmBildirimiGonder(
-          vakitAdi: sonrakiVakit,
-          mesaj: '$sonrakiVakit vakti girdi, Allah kabul etsin.',
-          bildirimId: 0,
-          bildirimlerAktif: bildirimlerAktif,
-        );
-      }
-
-      final String ozelAnahtar = '$hedefZamanIso-$ozelBildirimDakika';
-      if (ozelBildirimAktif &&
-          kalanDakika == ozelBildirimDakika &&
-          _sonOzelBildirimHedefi != ozelAnahtar) {
-        _sonOzelBildirimHedefi = ozelAnahtar;
-        await BildirimServisi.alarmBildirimiGonder(
-          vakitAdi: sonrakiVakit,
-          mesaj: '$sonrakiVakit vaktine $ozelBildirimDakika dakika kaldı.',
-          bildirimId: 100 + ozelBildirimDakika,
-          bildirimlerAktif: bildirimlerAktif,
-        );
-      }
-    }
 
     if (mounted) {
       setState(() {
@@ -1398,7 +1369,10 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                         sesAktifOverride: bildirimSesiAktif,
                       );
                     },
-                    onBildirimSesiDegisti: (sesAcik) => setState(() => bildirimSesiAktif = sesAcik),
+                    onBildirimSesiDegisti: (sesAcik) {
+                      setState(() => bildirimSesiAktif = sesAcik);
+                      unawaited(_vakitBildirimleriniSenkronizeEt());
+                    },
                     onVakitKaydirmaDegisti: (yeniFark) {
                       setState(() {
                         vakitKaydirmaDakika = yeniFark;
@@ -1409,7 +1383,10 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                           );
                         }
                       });
-                      if (vakitler.isNotEmpty) _sayaciBaslat();
+                      if (vakitler.isNotEmpty) {
+                        _sayaciBaslat();
+                        unawaited(_vakitBildirimleriniSenkronizeEt());
+                      }
                     },
                     onGununAyetiDegisti: (ayetAcik) => setState(() => gununAyetiAktif = ayetAcik),
                     onVakitBarDegisti: (barAcik) => setState(() => vakitBarAktif = barAcik),
@@ -1423,6 +1400,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                     },
                     onVakitBildirimDegisti: (vakit, durum) {
                       setState(() => vakitBildirimleri[vakit] = durum);
+                      unawaited(_vakitBildirimleriniSenkronizeEt());
                     },
                     onIlDegisti: (yeniIl) async {
                       await _sehreGecisYap(yeniIl);
@@ -1438,10 +1416,8 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                         yarimSaatBildirimiAktif = yarimSaat;
                         ozelBildirimAktif = ozel;
                         ozelBildirimDakika = ozelDakika;
-                        _sonTamVakitHedefi = '';
-                        _sonYarimSaatHedefi = '';
-                        _sonOzelBildirimHedefi = '';
                       });
+                      unawaited(_vakitBildirimleriniSenkronizeEt());
                     },
                   ),
                 ),

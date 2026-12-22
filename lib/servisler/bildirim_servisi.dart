@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 class BildirimServisi {
   static final FlutterLocalNotificationsPlugin plugin =
@@ -16,6 +18,7 @@ class BildirimServisi {
   static const String _kaliciKanalId = 'nida_kalici_vakit_sayaci_v32';
   static const String _kaliciKanalAdi = 'Vakit Sayaç Şeridi';
   static const String _camiIkonAdi = 'ic_cami_siluet';
+  static bool _tzHazir = false;
 
   static String _dakikaIkonAdiGetir(int kalanDakika) {
     if (kalanDakika >= 0 && kalanDakika < 60) {
@@ -25,8 +28,21 @@ class BildirimServisi {
     return _camiIkonAdi;
   }
 
+  static Future<void> _saatDiliminiHazirla() async {
+    if (_tzHazir) return;
+    tz_data.initializeTimeZones();
+    try {
+      tz.setLocalLocation(tz.getLocation('Europe/Istanbul'));
+    } catch (_) {
+      tz.setLocalLocation(tz.UTC);
+    }
+    _tzHazir = true;
+  }
+
   static Future<void> baslat() async {
     if (kIsWeb) return;
+
+    await _saatDiliminiHazirla();
 
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings(_camiIkonAdi);
@@ -63,6 +79,124 @@ class BildirimServisi {
       }
     } catch (e) {
       debugPrint('BildirimServisi.baslat hatasi: $e');
+    }
+  }
+
+  static Future<void> vakitBildirimleriniZamanla({
+    required Map<String, String> vakitler,
+    required Map<String, bool> vakitBildirimleri,
+    required bool tamVakitAktif,
+    required bool yarimSaatAktif,
+    required bool ozelAktif,
+    required int ozelDakika,
+    required bool bildirimlerAktif,
+    bool? sesAktifOverride,
+  }) async {
+    if (kIsWeb || vakitler.isEmpty) return;
+
+    await _saatDiliminiHazirla();
+
+    // Mevcut zamanlanmış vakit bildirimlerini temizle (kalıcı sayaç ID'sine dokunma)
+    try {
+      final bekleyenler = await plugin.pendingNotificationRequests();
+      for (final req in bekleyenler) {
+        if (req.id != kaliciSayacBildirimId) {
+          await plugin.cancel(req.id);
+        }
+      }
+    } catch (e) {
+      debugPrint('Bekleyen bildirimler temizlenemedi: $e');
+    }
+
+    if (!bildirimlerAktif) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final bool sesAcik =
+        sesAktifOverride ?? (prefs.getBool('bildirimSesiAktif') ?? true);
+
+    final now = tz.TZDateTime.now(tz.local);
+    int idSayaci = 2000;
+
+    final androidDetay = AndroidNotificationDetails(
+      sesAcik ? 'namaz_alarm_kanal_sesli' : 'namaz_alarm_kanal_sessiz',
+      sesAcik ? 'Namaz Alarmları (Sesli)' : 'Namaz Alarmları (Sessiz)',
+      channelDescription: 'Namaz vakitlerine kalan süre ve vakit giriş uyarıları',
+      icon: _camiIkonAdi,
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: sesAcik,
+      enableVibration: true,
+    );
+
+    final iosDetay = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: sesAcik,
+    );
+
+    final detay = NotificationDetails(
+      android: androidDetay,
+      iOS: iosDetay,
+    );
+
+    for (final entry in vakitler.entries) {
+      final vakitAdi = entry.key;
+      if (vakitAdi == 'Güneş') continue;
+      if (!(vakitBildirimleri[vakitAdi] ?? true)) continue;
+
+      final parcalar = entry.value.split(':');
+      if (parcalar.length < 2) continue;
+      final saat = int.tryParse(parcalar[0].trim());
+      final dakika = int.tryParse(parcalar[1].trim());
+      if (saat == null || dakika == null) continue;
+
+      var hedef = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day,
+        saat,
+        dakika,
+      );
+      if (!hedef.isAfter(now)) {
+        hedef = hedef.add(const Duration(days: 1));
+      }
+
+      final zamanlamalar = <({tz.TZDateTime zaman, String mesaj})>[
+        if (tamVakitAktif)
+          (
+            zaman: hedef,
+            mesaj: '$vakitAdi vakti girdi, Allah kabul etsin.',
+          ),
+        if (yarimSaatAktif)
+          (
+            zaman: hedef.subtract(const Duration(minutes: 30)),
+            mesaj: '$vakitAdi vaktine 30 dakika kaldı.',
+          ),
+        if (ozelAktif && ozelDakika > 0)
+          (
+            zaman: hedef.subtract(Duration(minutes: ozelDakika)),
+            mesaj: '$vakitAdi vaktine$ozelDakika dakika kaldı.',
+          ),
+      ];
+
+      for (final item in zamanlamalar) {
+        if (!item.zaman.isAfter(now)) continue;
+        try {
+          await plugin.zonedSchedule(
+            idSayaci++,
+            '$vakitAdi Vakti Bildirimi',
+            item.mesaj,
+            item.zaman,
+            detay,
+            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        } catch (e) {
+          debugPrint('zonedSchedule hatasi ($vakitAdi):$e');
+        }
+      }
     }
   }
 
