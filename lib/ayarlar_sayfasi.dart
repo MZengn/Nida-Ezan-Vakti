@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'servisler/bildirim_servisi.dart';
 import 'servisler/vakit_servisi.dart';
 import 'veriler/uygulama_verileri.dart';
 
@@ -31,6 +32,7 @@ class AyarlarSayfasi extends StatefulWidget {
     required int ozelDakika,
   }) onBildirimTurleriDegisti;
   final Function(bool)? onBildirimSesiDegisti;
+  final Function(String)? onBildirimSesiSecimiDegisti;
   final Function(int)? onVakitKaydirmaDegisti;
   final Function(bool)? onGununAyetiDegisti;
   final Function(bool)? onVakitBarDegisti;
@@ -68,6 +70,7 @@ class AyarlarSayfasi extends StatefulWidget {
     required this.onIlDegisti,
     required this.onBildirimTurleriDegisti,
     this.onBildirimSesiDegisti,
+    this.onBildirimSesiSecimiDegisti,
     this.onVakitKaydirmaDegisti,
     this.onGununAyetiDegisti,
     this.onVakitBarDegisti,
@@ -92,6 +95,7 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
   late int vakitKaydirmaDakika;
   late bool otomatikYenileme;
   late bool bildirimSesiAktif;
+  String seciliBildirimSesi = BildirimServisi.varsayilanSesId;
   late bool gununAyetiAktif;
   late bool vakitBarAktif;
   late bool hicriAktif;
@@ -129,6 +133,7 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
     final kayitliOzelAktif = prefs.getBool('ozelBildirimAktif');
     final kayitliOtoYenile = prefs.getBool('otomatikYenileme');
     final kayitliSes = prefs.getBool('bildirimSesiAktif');
+    final kayitliSesId = await BildirimServisi.seciliSesiGetir();
     final kayitliKaydirma = prefs.getInt('vakitKaydirmaDakika');
     final kayitliAyet = prefs.getBool('gununAyetiAktif');
     final kayitliBar = prefs.getBool('vakitBarAktif');
@@ -146,6 +151,7 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
       if (kayitliOzelAktif != null) ozelBildirimAktif = kayitliOzelAktif;
       if (kayitliOtoYenile != null) otomatikYenileme = kayitliOtoYenile;
       if (kayitliSes != null) bildirimSesiAktif = kayitliSes;
+      seciliBildirimSesi = kayitliSesId;
       if (kayitliKaydirma != null) {
         vakitKaydirmaDakika = kayitliKaydirma.clamp(-5, 15);
       }
@@ -168,6 +174,127 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
     super.dispose();
   }
 
+  Future<void> _bildirimSesiSeciciAc() async {
+    String geciciSecim = seciliBildirimSesi;
+
+    final onaylananSes = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: widget.cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Bildirim Sesi Seç',
+                    style: TextStyle(
+                      color: widget.textColor,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Seçtiğin ses hem Android hem iOS bildirimlerinde aktif olur.',
+                    style: TextStyle(
+                      color: widget.textColor.withValues(alpha: 0.7),
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ...BildirimServisi.sesSecenekleri.entries.map((entry) {
+                    final secili = geciciSecim == entry.key;
+                    return RadioListTile<String>(
+                      value: entry.key,
+                      groupValue: geciciSecim,
+                      activeColor: widget.accentColor,
+                      title: Text(
+                        entry.value,
+                        style: TextStyle(
+                          color: widget.textColor,
+                          fontWeight: secili ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                      subtitle: Text(
+                        entry.key,
+                        style: TextStyle(
+                          color: widget.textColor.withValues(alpha: 0.55),
+                          fontSize: 11.5,
+                        ),
+                      ),
+                      onChanged: (val) {
+                        if (val == null) return;
+                        setModalState(() => geciciSecim = val);
+                      },
+                    );
+                  }),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: widget.accentColor,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => Navigator.pop(ctx, geciciSecim),
+                      child: const Text(
+                        'Bu Sesi Aktifleştir',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (onaylananSes == null || !mounted) return;
+
+    await BildirimServisi.seciliSesiKaydet(onaylananSes);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('bildirimSesiAktif', true);
+
+    setState(() {
+      seciliBildirimSesi = onaylananSes;
+      bildirimSesiAktif = true;
+    });
+
+    widget.onBildirimSesiDegisti?.call(true);
+    widget.onBildirimSesiSecimiDegisti?.call(onaylananSes);
+
+    await BildirimServisi.alarmBildirimiGonder(
+      vakitAdi: 'Test',
+      mesaj: '${BildirimServisi.sesSecenekleri[onaylananSes]} aktif edildi.',
+      bildirimId: 999,
+      bildirimlerAktif: true,
+      sesAktifOverride: true,
+      sesIdOverride: onaylananSes,
+    );
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${BildirimServisi.sesSecenekleri[onaylananSes]} aktifleşti ve test bildirimi gönderildi.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _testBildirimiTetikle() async {
     if (_testBildirimiGonderiliyor) return;
     setState(() => _testBildirimiGonderiliyor = true);
@@ -176,6 +303,7 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
 
     final plugin = FlutterLocalNotificationsPlugin();
     bool? izinVerildi = true;
+    final aktifSesId = await BildirimServisi.seciliSesiGetir();
 
     try {
       const darwinInit = DarwinInitializationSettings(
@@ -199,20 +327,37 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
       }
 
       final details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          bildirimSesiAktif
+              ? 'namaz_alarm_${aktifSesId}_v1'
+              : 'namaz_alarm_kanal_sessiz',
+          bildirimSesiAktif
+              ? 'Namaz Alarmları (${BildirimServisi.sesSecenekleri[aktifSesId] ?? aktifSesId})'
+              : 'Namaz Alarmları (Sessiz)',
+          channelDescription: 'Namaz vakitlerine kalan süre ve vakit giriş uyarıları',
+          importance: Importance.max,
+          priority: Priority.high,
+          playSound: bildirimSesiAktif,
+          sound: bildirimSesiAktif
+              ? RawResourceAndroidNotificationSound(aktifSesId)
+              : null,
+          enableVibration: true,
+        ),
         iOS: DarwinNotificationDetails(
           presentAlert: true,
           presentBadge: true,
           presentSound: bildirimSesiAktif,
+          sound: bildirimSesiAktif ? '$aktifSesId.caf' : null,
         ),
       );
 
       await plugin.show(
-         999,
-         'Nida Test',
-          bildirimSesiAktif
-            ? 'Yerel bildirim çalışıyor (Sesli).'
+        999,
+        'Nida Test',
+        bildirimSesiAktif
+            ? 'Yerel bildirim çalışıyor (${BildirimServisi.sesSecenekleri[aktifSesId] ?? aktifSesId}).'
             : 'Yerel bildirim çalışıyor (Sessiz).',
-          details,
+        details,
       );
 
       if (!mounted) return;
@@ -391,6 +536,8 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
     final int acikVakitSayisi = VakitServisi.besVakitListesi
         .where((v) => vakitBildirimleri[v] ?? true)
         .length;
+    final aktifSesEtiketi =
+        BildirimServisi.sesSecenekleri[seciliBildirimSesi] ?? 'Bildirim Sesi 1';
 
     return Scaffold(
       backgroundColor: widget.bgColor,
@@ -698,11 +845,28 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                 ),
                 Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 ListTile(
+                  leading: Icon(Icons.music_note, color: widget.accentColor),
+                  title: Text('Bildirim Sesi Seçimi', style: TextStyle(color: widget.textColor)),
+                  subtitle: Text(
+                    bildirimSesiAktif
+                        ? 'Aktif: $aktifSesEtiketi'
+                        : 'Ses kapalı (seçmek için dokun)',
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
+                  ),
+                  trailing: Icon(
+                    Icons.arrow_forward_ios,
+                    size: 16,
+                    color: widget.textColor.withValues(alpha: 0.5),
+                  ),
+                  onTap: _bildirimSesiSeciciAc,
+                ),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
+                ListTile(
                   leading: Icon(Icons.notifications_none, color: widget.accentColor),
                   title: Text('Test Bildirimi Gönder', style: TextStyle(color: widget.textColor)),
                   subtitle: Text(
                     bildirimSesiAktif
-                        ? 'Mevcut sesli ayar ile deneme bildirimi gönder'
+                        ? 'Aktif ses: $aktifSesEtiketi'
                         : 'Mevcut sessiz ayar ile deneme bildirimi gönder',
                     style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),

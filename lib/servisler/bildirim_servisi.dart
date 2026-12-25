@@ -20,6 +20,64 @@ class BildirimServisi {
   static const String _camiIkonAdi = 'ic_cami_siluet';
   static bool _tzHazir = false;
 
+  static const String bildirimSesiKey = 'bildirimSesiSecimi';
+  static const String varsayilanSesId = 'ses_1';
+
+  static const Map<String, String> sesSecenekleri = {
+    'ses_1': 'Bildirim Sesi 1',
+    'ses_2': 'Bildirim Sesi 2',
+    'ses_3': 'Bildirim Sesi 3',
+    'ses_4': 'Bildirim Sesi 4',
+  };
+
+  static Future<String> seciliSesiGetir() async {
+    final prefs = await SharedPreferences.getInstance();
+    final kayitli = prefs.getString(bildirimSesiKey);
+    if (kayitli != null && sesSecenekleri.containsKey(kayitli)) {
+      return kayitli;
+    }
+    return varsayilanSesId;
+  }
+
+  static Future<void> seciliSesiKaydet(String sesId) async {
+    if (!sesSecenekleri.containsKey(sesId)) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(bildirimSesiKey, sesId);
+  }
+
+  static NotificationDetails _bildirimDetayiOlustur({
+    required bool sesAcik,
+    required String sesId,
+    String? threadIdentifier,
+  }) {
+    final etiket = sesSecenekleri[sesId] ?? 'Bildirim Sesi 1';
+
+    final androidDetay = AndroidNotificationDetails(
+      sesAcik ? 'namaz_alarm_${sesId}_v1' : 'namaz_alarm_kanal_sessiz',
+      sesAcik ? 'Namaz Alarmları ($etiket)' : 'Namaz Alarmları (Sessiz)',
+      channelDescription: 'Namaz vakitlerine kalan süre ve vakit giriş uyarıları',
+      icon: _camiIkonAdi,
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: sesAcik,
+      sound: sesAcik ? RawResourceAndroidNotificationSound(sesId) : null,
+      enableVibration: true,
+    );
+
+    final iosDetay = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: sesAcik,
+      sound: sesAcik ? '$sesId.caf' : null,
+      threadIdentifier: threadIdentifier,
+    );
+
+    return NotificationDetails(
+      android: androidDetay,
+      iOS: iosDetay,
+    );
+  }
+
   static String _dakikaIkonAdiGetir(int kalanDakika) {
     if (kalanDakika >= 0 && kalanDakika < 60) {
       final ikiHane = kalanDakika.toString().padLeft(2, '0');
@@ -91,6 +149,7 @@ class BildirimServisi {
     required int ozelDakika,
     required bool bildirimlerAktif,
     bool? sesAktifOverride,
+    String? sesIdOverride,
   }) async {
     if (kIsWeb || vakitler.isEmpty) return;
 
@@ -112,30 +171,17 @@ class BildirimServisi {
     final prefs = await SharedPreferences.getInstance();
     final bool sesAcik =
         sesAktifOverride ?? (prefs.getBool('bildirimSesiAktif') ?? true);
+    final String seciliSes = (sesIdOverride != null &&
+            sesSecenekleri.containsKey(sesIdOverride))
+        ? sesIdOverride
+        : await seciliSesiGetir();
 
     final now = tz.TZDateTime.now(tz.local);
     int idSayaci = 2000;
 
-    final androidDetay = AndroidNotificationDetails(
-      sesAcik ? 'namaz_alarm_kanal_sesli' : 'namaz_alarm_kanal_sessiz',
-      sesAcik ? 'Namaz Alarmları (Sesli)' : 'Namaz Alarmları (Sessiz)',
-      channelDescription: 'Namaz vakitlerine kalan süre ve vakit giriş uyarıları',
-      icon: _camiIkonAdi,
-      importance: Importance.max,
-      priority: Priority.high,
-      playSound: sesAcik,
-      enableVibration: true,
-    );
-
-    final iosDetay = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: sesAcik,
-    );
-
-    final detay = NotificationDetails(
-      android: androidDetay,
-      iOS: iosDetay,
+    final detay = _bildirimDetayiOlustur(
+      sesAcik: sesAcik,
+      sesId: seciliSes,
     );
 
     for (final entry in vakitler.entries) {
@@ -204,6 +250,7 @@ class BildirimServisi {
     required String sonrakiVakit,
     required String kalanSure,
     required int kalanDakika,
+    int hedefEpochMs = 0,
     Map<String, String>? vakitSaatleri,
     Color? widgetRengi,
     bool bildirimlerAktif = true,
@@ -233,9 +280,8 @@ class BildirimServisi {
     final vakitKalemleri = siraliVakitler.map((v) {
       final saat = vakitSaatleri?[v] ?? '--:--';
       final aktifMi = v.toLowerCase() == sonrakiVakit.toLowerCase();
-      final kalanEtiket = kalanSure.isNotEmpty
-          ? kalanSure
-          : '${guvenliDakika} dk';
+      final kalanEtiket =
+          kalanSure.isNotEmpty ? kalanSure : '$guvenliDakika dk';
       final sayacDegeri = aktifMi
           ? (saat == '--:--' ? kalanEtiket : '$saat • $kalanEtiket')
           : saat;
@@ -254,6 +300,7 @@ class BildirimServisi {
         'ikonAdi': aktifIkonAdi,
         'kalanDakika': guvenliDakika,
         'kalanSure': kalanSure,
+        'hedefEpochMs': hedefEpochMs,
         'sehir': sehir,
         'aktifVakit': sonrakiVakit,
         'aktifRenkArgb': aktifRenkArgb,
@@ -270,6 +317,7 @@ class BildirimServisi {
     required int bildirimId,
     bool bildirimlerAktif = true,
     bool? sesAktifOverride,
+    String? sesIdOverride,
   }) async {
     if (kIsWeb || !bildirimlerAktif) return;
 
@@ -277,34 +325,14 @@ class BildirimServisi {
       final prefs = await SharedPreferences.getInstance();
       final bool sesAcik =
           sesAktifOverride ?? (prefs.getBool('bildirimSesiAktif') ?? true);
+      final String seciliSes = (sesIdOverride != null &&
+              sesSecenekleri.containsKey(sesIdOverride))
+          ? sesIdOverride
+          : await seciliSesiGetir();
 
-      final String kanalId =
-          sesAcik ? 'namaz_alarm_kanal_sesli' : 'namaz_alarm_kanal_sessiz';
-      final String kanalAdi =
-          sesAcik ? 'Namaz Alarmları (Sesli)' : 'Namaz Alarmları (Sessiz)';
-
-      final AndroidNotificationDetails androidPlatformChannelSpecifics =
-          AndroidNotificationDetails(
-        kanalId,
-        kanalAdi,
-        channelDescription:
-            'Namaz vakitlerine kalan süre ve vakit giriş uyarıları',
-        icon: _camiIkonAdi,
-        importance: Importance.max,
-        priority: Priority.high,
-        playSound: sesAcik,
-        enableVibration: true,
-      );
-
-      final DarwinNotificationDetails iosDetay = DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: sesAcik,
-      );
-
-      final NotificationDetails platformChannelSpecifics = NotificationDetails(
-        android: androidPlatformChannelSpecifics,
-        iOS: iosDetay,
+      final platformChannelSpecifics = _bildirimDetayiOlustur(
+        sesAcik: sesAcik,
+        sesId: seciliSes,
       );
 
       final temizMesaj = mesaj.contains('🕌') ? mesaj : '$mesaj 🕌';

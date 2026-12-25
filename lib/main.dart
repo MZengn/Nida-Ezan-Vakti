@@ -181,6 +181,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
 
   bool _diniGunHatirlaticiGonderildi = false;
   int _sonBildirimDakikasi = -1;
+  String _sonBildirimVakti = '';
 
   bool bildirimlerAktif = true;
   bool bildirimSesiAktif = true;
@@ -243,6 +244,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.temaIndex != widget.temaIndex && vakitler.isNotEmpty) {
       _sonBildirimDakikasi = -1;
+      _sonBildirimVakti = '';
       unawaited(_widgetSenkronizeEt(sonrakiVakitAdi, kalanSureStr));
       unawaited(_sayacGuncelle());
     }
@@ -264,7 +266,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _vakitBildirimleriniSenkronizeEt() async {
+  Future<void> _vakitBildirimleriniSenkronizeEt({String? sesIdOverride}) async {
     if (vakitler.isEmpty) return;
     await BildirimServisi.vakitBildirimleriniZamanla(
       vakitler: vakitler,
@@ -275,6 +277,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
       ozelDakika: ozelBildirimDakika,
       bildirimlerAktif: bildirimlerAktif,
       sesAktifOverride: bildirimSesiAktif,
+      sesIdOverride: sesIdOverride,
     );
   }
 
@@ -327,6 +330,34 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     }
   }
 
+  ({VakitHaritasi vakitler, String hicriTarih})? _yerelCacheVakitleriniOku(
+    SharedPreferences prefs,
+    String sehir,
+    DateTime simdi,
+  ) {
+    try {
+      final raw = prefs.getString('cokGunlukVakitlerCacheV1');
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      final sehirMap = decoded[sehir];
+      if (sehirMap is! Map) return null;
+      final tarihKey = _bugunAnahtari();
+      final gunMap = sehirMap[tarihKey];
+      if (gunMap is! Map) return null;
+      final vRaw = gunMap['vakitler'];
+      if (vRaw is! Map) return null;
+      final out = <String, String>{
+        for (final entry in vRaw.entries) entry.key.toString(): entry.value.toString(),
+      };
+      if (out.isEmpty) return null;
+      final hicri = (gunMap['hicriTarih'] ?? gunMap['hicri'] ?? '').toString();
+      return (vakitler: out, hicriTarih: hicri);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _yerelVeriyiYukle() async {
     final prefs = await SharedPreferences.getInstance();
     secilenSehir = prefs.getString('secilenSehir') ?? secilenSehir;
@@ -356,7 +387,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     final kayitliEkSehirler = prefs.getStringList('ekSehirler');
     if (kayitliEkSehirler != null) {
       ekSehirler = kayitliEkSehirler
-          .where((s) => s != secilenSehir && turkiyeSehirKoordinatlari.containsKey(s))
+          .where((s) => s != secilenSehir && turkiyeSehirKoordinatlatlariCheck(s))
           .take(maxEkSehirSayisi)
           .toList();
     }
@@ -384,31 +415,53 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
       await _gunSonuTikleriSifirla();
     }
 
-    final kayitliVakitler = prefs.getString('vakitlerJson');
-    if (kayitliVakitler != null) {
-      try {
-        final decoded = jsonDecode(kayitliVakitler);
-        if (decoded is Map<String, dynamic>) {
-          final hamMap = decoded.map((key, value) => MapEntry(key, value.toString()));
-          if (mounted) {
-            setState(() {
-              _hamVakitler = hamMap;
-              vakitler = VakitServisi.vakitHaritasinaKaydirmaUygula(
-                hamMap,
-                vakitKaydirmaDakika,
-              );
-              yukleniyor = false;
-            });
+    final yerelKayit = _yerelCacheVakitleriniOku(prefs, secilenSehir, DateTime.now());
+    if (yerelKayit != null) {
+      final hamMap = yerelKayit.vakitler;
+      final yerelHicri = yerelKayit.hicriTarih;
+      if (hamMap.isNotEmpty && mounted) {
+        setState(() {
+          _hamVakitler = hamMap;
+          vakitler = VakitServisi.vakitHaritasinaKaydirmaUygula(
+            hamMap,
+            vakitKaydirmaDakika,
+          );
+          if (yerelHicri.isNotEmpty) hicriTarihStr = yerelHicri;
+          yukleniyor = false;
+        });
+        _sayaciBaslat();
+        unawaited(_vakitBildirimleriniSenkronizeEt());
+      }
+    } else {
+      final kayitliVakitler = prefs.getString('vakitlerJson');
+      if (kayitliVakitler != null) {
+        try {
+          final decoded = jsonDecode(kayitliVakitler);
+          if (decoded is Map<String, dynamic>) {
+            final hamMap = decoded.map((key, value) => MapEntry(key, value.toString()));
+            if (mounted) {
+              setState(() {
+                _hamVakitler = hamMap;
+                vakitler = VakitServisi.vakitHaritasinaKaydirmaUygula(
+                  hamMap,
+                  vakitKaydirmaDakika,
+                );
+                yukleniyor = false;
+              });
+            }
+            _sayaciBaslat();
+            unawaited(_vakitBildirimleriniSenkronizeEt());
           }
-          _sayaciBaslat();
-          unawaited(_vakitBildirimleriniSenkronizeEt());
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
     }
 
     _diniGunHatirlaticiKontrolEt();
     _vakitleriCek();
   }
+
+  static bool turkiyeSehirKoordinatlatlariCheck(String s) =>
+      turkiyeSehirKoordinatlari.containsKey(s);
 
   Future<void> _ekSehirleriKaydet(SehirListesi yeniListe) async {
     final prefs = await SharedPreferences.getInstance();
@@ -667,6 +720,9 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     final formatliSure = (hesap['kalanSure'] as String?) ?? '00:00:00';
     final kalanDakika = (hesap['kalanDakika'] as int?) ?? 0;
     final oran = (hesap['ilerlemeOrani'] as double?) ?? 0.0;
+    final hedefIso = (hesap['hedefZamanIso'] as String?) ?? '';
+    final hedefEpochMs =
+        DateTime.tryParse(hedefIso)?.millisecondsSinceEpoch ?? 0;
 
     if (mounted) {
       setState(() {
@@ -676,14 +732,19 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
       });
     }
 
-    if (_sonBildirimDakikasi < 0 || _sonBildirimDakikasi != kalanDakika) {
+    final vakitDegistiMi = _sonBildirimVakti != sonrakiVakit;
+    if (_sonBildirimDakikasi < 0 ||
+        _sonBildirimDakikasi != kalanDakika ||
+        vakitDegistiMi) {
       _sonBildirimDakikasi = kalanDakika;
+      _sonBildirimVakti = sonrakiVakit;
       unawaited(
         BildirimServisi.kaliciSayacBildirimiGuncelle(
           sehir: secilenSehir,
           sonrakiVakit: sonrakiVakit,
           kalanSure: formatliSure,
           kalanDakika: kalanDakika,
+          hedefEpochMs: hedefEpochMs,
           vakitSaatleri: vakitler,
           widgetRengi: _accentColor,
           bildirimlerAktif: bildirimlerAktif,
@@ -1376,6 +1437,12 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                     onBildirimSesiDegisti: (sesAcik) {
                       setState(() => bildirimSesiAktif = sesAcik);
                       unawaited(_vakitBildirimleriniSenkronizeEt());
+                    },
+                    onBildirimSesiSecimiDegisti: (yeniSesId) {
+                      setState(() => bildirimSesiAktif = true);
+                      unawaited(
+                        _vakitBildirimleriniSenkronizeEt(sesIdOverride: yeniSesId),
+                      );
                     },
                     onVakitKaydirmaDegisti: (yeniFark) {
                       setState(() {

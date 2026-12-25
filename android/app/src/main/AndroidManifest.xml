@@ -30,12 +30,16 @@
             </intent-filter>
         </activity>
 
-        <!-- Kalıcı vakit bildirimi kaydırılırsa arka planda bile geri basar -->
+        <!-- 10+ gün girilmese bile vakit geçişlerinde sayacı ve bildirimi yenileyen alıcı -->
         <receiver
-            android:name=".BildirimSilindiReceiver"
+            android:name=".VakitAlarmReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.nida.ezan_vakti.ACTION_BILDIRIM_SILINDI" />
+                <action android:name="com.nida.ezan_vakti.ACTION_VAKIT_ALARM_TETIK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
 

@@ -1,3 +1,4 @@
+﻿import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
@@ -160,7 +161,7 @@ class WidgetServisi {
   static Future<void> arkaPlanGoreviniBaslat() async {
     try {
       if (!_workmanagerBaslatildi) {
-        await Workmanager().initialize(_callbackDispatcher, isInDebugMode: false);
+        await Workmanager().initialize(_callbackDispatcher);
         _workmanagerBaslatildi = true;
       }
       await Workmanager().registerPeriodicTask(
@@ -173,27 +174,65 @@ class WidgetServisi {
     } catch (_) {}
   }
 
+  static Future _aktifGunVakitleriniGetir(
+    SharedPreferences prefs,
+    String sehir,
+    DateTime simdi,
+  ) async {
+    try {
+      final raw = prefs.getString('cokGunlukVakitlerCacheV1');
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          final sehirMap = decoded[sehir];
+          if (sehirMap is Map) {
+            final tarihKey =
+                '${simdi.year}-${simdi.month.toString().padLeft(2, '0')}-${simdi.day.toString().padLeft(2, '0')}';
+            final gunMap = sehirMap[tarihKey];
+            if (gunMap is Map && gunMap['vakitler'] is Map) {
+              final vMap = gunMap['vakitler'] as Map;
+              final out = <String, String>{
+                for (final e in vMap.entries) e.key.toString(): e.value.toString(),
+              };
+              if (out.isNotEmpty) return out;
+            }
+          }
+        }
+      }
+    } catch (_) {}
+
+    final kayitliVakitlerStr = prefs.getString('vakitlerJson');
+    if (kayitliVakitlerStr == null || kayitliVakitlerStr.isEmpty) {
+      return const <String, String>{};
+    }
+
+    final decoded = jsonDecode(kayitliVakitlerStr);
+    if (decoded is! Map) return const <String, String>{};
+    return decoded.map((k, v) => MapEntry(k.toString(), v.toString()));
+  }
+
   static Future<void> arkaPlandaDurumuTazele() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final kayitliVakitlerStr = prefs.getString('vakitlerJson');
-      if (kayitliVakitlerStr == null || kayitliVakitlerStr.isEmpty) return;
+      final sehir = prefs.getString('secilenSehir') ?? 'Elazığ';
+      final simdi = DateTime.now();
 
-      final decoded = jsonDecode(kayitliVakitlerStr);
-      if (decoded is! Map) return;
-      final hamMap = decoded.map((k, v) => MapEntry(k.toString(), v.toString()));
+      final hamMap = await _aktifGunVakitleriniGetir(prefs, sehir, simdi);
+      if (hamMap.isEmpty) return;
+
       final kaydirma = (prefs.getInt('vakitKaydirmaDakika') ?? 0).clamp(-5, 15);
       final aktifVakitler =
           VakitServisi.vakitHaritasinaKaydirmaUygula(hamMap, kaydirma);
       if (aktifVakitler.isEmpty) return;
 
-      final sehir = prefs.getString('secilenSehir') ?? 'Malatya';
       final bildirimlerAktif = prefs.getBool('bildirimlerAktif') ?? true;
-      final simdi = DateTime.now();
       final hesap = VakitServisi.siradakiVakitVeSureHesapla(aktifVakitler, simdi);
       final sonrakiVakit = (hesap['sonrakiVakit'] as String?) ?? 'İmsak';
       final kalanSure = (hesap['kalanSure'] as String?) ?? '00:00:00';
       final kalanDakika = (hesap['kalanDakika'] as int?) ?? 0;
+      final hedefIso = (hesap['hedefZamanIso'] as String?) ?? '';
+      final hedefEpochMs =
+          DateTime.tryParse(hedefIso)?.millisecondsSinceEpoch ?? 0;
 
       await BildirimServisi.baslat();
       await BildirimServisi.kaliciSayacBildirimiGuncelle(
@@ -201,6 +240,7 @@ class WidgetServisi {
         sonrakiVakit: sonrakiVakit,
         kalanSure: kalanSure,
         kalanDakika: kalanDakika,
+        hedefEpochMs: hedefEpochMs,
         vakitSaatleri: aktifVakitler,
         bildirimlerAktif: bildirimlerAktif,
       );
@@ -220,6 +260,6 @@ class WidgetServisi {
 void _callbackDispatcher() {
   Workmanager().executeTask((taskName, inputData) async {
     await WidgetServisi.arkaPlandaDurumuTazele();
-    return Future.value(true);
+    return true;
   });
 }
