@@ -15,20 +15,29 @@ class BildirimServisi {
       MethodChannel('com.nida.ezan_vakti/bildirim_widget');
 
   static const int kaliciSayacBildirimId = 8801;
-  static const String _kaliciKanalId = 'nida_kalici_vakit_sayaci_v32';
+  static const String _kaliciKanalId = 'nida_kalici_vakit_sayaci_v33';
   static const String _kaliciKanalAdi = 'Vakit Sayaç Şeridi';
   static const String _camiIkonAdi = 'ic_cami_siluet';
+  static const String _kanalSurumu = 'v5';
   static bool _tzHazir = false;
 
   static const String bildirimSesiKey = 'bildirimSesiSecimi';
-  static const String varsayilanSesId = 'ses_1';
+  static const String ozelSesKullanKey = 'ozelBildirimSesiKullan';
+  static const String varsayilanSesId = 'varsayilan';
 
   static const Map<String, String> sesSecenekleri = {
-    'ses_1': 'Bildirim Sesi 1',
-    'ses_2': 'Bildirim Sesi 2',
-    'ses_3': 'Bildirim Sesi 3',
-    'ses_4': 'Bildirim Sesi 4',
+    'varsayilan': 'Cihaz Varsayılan Sesi',
+    'bildirimsesi1': 'Bildirim Sesi 1',
+    'bildirimsesi2': 'Bildirim Sesi 2',
+    'bildirimsesi3': 'Bildirim Sesi 3',
+    'bildirimsesi4': 'Bildirim Sesi 4',
   };
+
+  static bool _ozelSesMi(String sesId) =>
+      sesId == 'bildirimsesi1' ||
+      sesId == 'bildirimsesi2' ||
+      sesId == 'bildirimsesi3' ||
+      sesId == 'bildirimsesi4';
 
   static Future<String> seciliSesiGetir() async {
     final prefs = await SharedPreferences.getInstance();
@@ -43,6 +52,38 @@ class BildirimServisi {
     if (!sesSecenekleri.containsKey(sesId)) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(bildirimSesiKey, sesId);
+    await prefs.setBool(ozelSesKullanKey, _ozelSesMi(sesId));
+  }
+
+  static String kanalIdOlustur({required bool sesAcik, required String sesId}) {
+    if (!sesAcik) return 'namaz_alarm_sessiz_$_kanalSurumu';
+    if (_ozelSesMi(sesId)) return 'namaz_alarm_${sesId}_$_kanalSurumu';
+    return 'namaz_alarm_varsayilan_$_kanalSurumu';
+  }
+
+  static Future<void> _androidKanaliniHazirla({
+    required bool sesAcik,
+    required String sesId,
+  }) async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    final ozelSes = sesAcik && _ozelSesMi(sesId);
+    final etiket = sesSecenekleri[sesId] ?? 'Cihaz Varsayılan Sesi';
+    final kanalId = kanalIdOlustur(sesAcik: sesAcik, sesId: sesId);
+    final kanalAdi = !sesAcik
+        ? 'Namaz Alarmları (Sessiz)'
+        : 'Namaz Alarmları ($etiket)';
+
+    try {
+      await _nativeChannel.invokeMethod('alarmKanaliniHazirla', {
+        'kanalId': kanalId,
+        'kanalAdi': kanalAdi,
+        'rawSesAdi': ozelSes ? sesId : null,
+        'sesAcik': sesAcik,
+        'yenidenOlustur': false,
+      });
+    } catch (e) {
+      debugPrint('alarmKanaliniHazirla hatasi: $e');
+    }
   }
 
   static NotificationDetails _bildirimDetayiOlustur({
@@ -50,26 +91,37 @@ class BildirimServisi {
     required String sesId,
     String? threadIdentifier,
   }) {
-    final etiket = sesSecenekleri[sesId] ?? 'Bildirim Sesi 1';
+    final ozelSes = sesAcik && _ozelSesMi(sesId);
+    final etiket = sesSecenekleri[sesId] ?? 'Cihaz Varsayılan Sesi';
+    final kanalId = kanalIdOlustur(sesAcik: sesAcik, sesId: sesId);
 
     final androidDetay = AndroidNotificationDetails(
-      sesAcik ? 'namaz_alarm_${sesId}_v1' : 'namaz_alarm_kanal_sessiz',
-      sesAcik ? 'Namaz Alarmları ($etiket)' : 'Namaz Alarmları (Sessiz)',
+      kanalId,
+      !sesAcik ? 'Namaz Alarmları (Sessiz)' : 'Namaz Alarmları ($etiket)',
       channelDescription: 'Namaz vakitlerine kalan süre ve vakit giriş uyarıları',
       icon: _camiIkonAdi,
-      importance: Importance.max,
-      priority: Priority.high,
+      importance: sesAcik ? Importance.high : Importance.defaultImportance,
+      priority: sesAcik ? Priority.high : Priority.defaultPriority,
+      category: AndroidNotificationCategory.alarm,
+      visibility: NotificationVisibility.public,
       playSound: sesAcik,
-      sound: sesAcik ? RawResourceAndroidNotificationSound(sesId) : null,
+      sound: ozelSes ? RawResourceAndroidNotificationSound(sesId) : null,
       enableVibration: true,
+      enableLights: true,
+      audioAttributesUsage: AudioAttributesUsage.notification,
     );
 
     final iosDetay = DarwinNotificationDetails(
       presentAlert: true,
+      presentBanner: true,
+      presentList: true,
       presentBadge: true,
       presentSound: sesAcik,
-      sound: sesAcik ? '$sesId.caf' : null,
-      threadIdentifier: threadIdentifier,
+      sound: ozelSes ? '$sesId.caf' : null,
+      interruptionLevel: sesAcik
+          ? InterruptionLevel.timeSensitive
+          : InterruptionLevel.active,
+      threadIdentifier: threadIdentifier ?? 'nida_namaz_alarmlari',
     );
 
     return NotificationDetails(
@@ -107,9 +159,9 @@ class BildirimServisi {
 
     const DarwinInitializationSettings initializationSettingsDarwin =
         DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: true,
     );
 
     const InitializationSettings initializationSettings = InitializationSettings(
@@ -133,6 +185,7 @@ class BildirimServisi {
           alert: true,
           badge: true,
           sound: true,
+          critical: false,
         );
       }
     } catch (e) {
@@ -175,6 +228,8 @@ class BildirimServisi {
             sesSecenekleri.containsKey(sesIdOverride))
         ? sesIdOverride
         : await seciliSesiGetir();
+
+    await _androidKanaliniHazirla(sesAcik: sesAcik, sesId: seciliSes);
 
     final now = tz.TZDateTime.now(tz.local);
     int idSayaci = 2000;
@@ -329,6 +384,8 @@ class BildirimServisi {
               sesSecenekleri.containsKey(sesIdOverride))
           ? sesIdOverride
           : await seciliSesiGetir();
+
+      await _androidKanaliniHazirla(sesAcik: sesAcik, sesId: seciliSes);
 
       final platformChannelSpecifics = _bildirimDetayiOlustur(
         sesAcik: sesAcik,

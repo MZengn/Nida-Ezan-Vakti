@@ -30,7 +30,6 @@
             </intent-filter>
         </activity>
 
-        <!-- 10+ gün girilmese bile vakit geçişlerinde sayacı ve bildirimi yenileyen alıcı -->
         <receiver
             android:name=".VakitAlarmReceiver"
             android:exported="false">
@@ -43,7 +42,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Zamanlanmış bildirimlerin cihaz yeniden başlayınca korunması için -->
         <receiver
             android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
@@ -58,7 +56,6 @@
             android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
 
-        <!-- Nida Widget Alıcısı -->
         <receiver
             android:name=".EzanWidgetProvider"
             android:exported="true">
@@ -71,7 +68,6 @@
                 android:resource="@xml/ezan_widget" />
         </receiver>
 
-        <!-- 60 Dakika Altı Mini Cami Widget Alıcısı -->
         <receiver
             android:name=".CamiMiniWidgetProvider"
             android:exported="true">

@@ -236,7 +236,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _sonTakipGunAnahtari = _bugunAnahtari();
-    _yerelVeriyiYukle();
+    unawaited(_yerelVeriyiYukle());
   }
 
   @override
@@ -289,7 +289,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
         _sayaciBaslat();
         unawaited(_vakitBildirimleriniSenkronizeEt());
       }
-      _vakitleriCek();
+      unawaited(_vakitleriCek());
     } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
       if (vakitler.isNotEmpty) {
         final hesap = VakitServisi.siradakiVakitVeSureHesapla(vakitler, DateTime.now());
@@ -387,7 +387,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
     final kayitliEkSehirler = prefs.getStringList('ekSehirler');
     if (kayitliEkSehirler != null) {
       ekSehirler = kayitliEkSehirler
-          .where((s) => s != secilenSehir && turkiyeSehirKoordinatlatlariCheck(s))
+          .where((s) => s != secilenSehir && turkiyeSehirKoordinatlariKontrol(s))
           .take(maxEkSehirSayisi)
           .toList();
     }
@@ -456,11 +456,11 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
       }
     }
 
-    _diniGunHatirlaticiKontrolEt();
-    _vakitleriCek();
+    unawaited(_diniGunHatirlaticiKontrolEt());
+    unawaited(_vakitleriCek());
   }
 
-  static bool turkiyeSehirKoordinatlatlariCheck(String s) =>
+  static bool turkiyeSehirKoordinatlariKontrol(String s) =>
       turkiyeSehirKoordinatlari.containsKey(s);
 
   Future<void> _ekSehirleriKaydet(SehirListesi yeniListe) async {
@@ -706,8 +706,8 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
 
   void _sayaciBaslat() {
     _timer?.cancel();
-    _sayacGuncelle();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _sayacGuncelle());
+    unawaited(_sayacGuncelle());
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_sayacGuncelle()));
   }
 
   Future<void> _sayacGuncelle() async {
@@ -1422,17 +1422,9 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                     cardColor: _cardColor,
                     textColor: _textColor,
                     accentColor: _accentColor,
-                    onVakitleriYenile: () => _vakitleriCek(),
+                    onVakitleriYenile: () => unawaited(_vakitleriCek()),
                     onTestBildirimiGonder: () {
-                      BildirimServisi.alarmBildirimiGonder(
-                        vakitAdi: sonrakiVakitAdi.isEmpty ? 'Vakit' : sonrakiVakitAdi,
-                        mesaj: bildirimSesiAktif
-                            ? 'Test bildirimi (Sesli mod aktif).'
-                            : 'Test bildirimi (Sessiz mod aktif).',
-                        bildirimId: 999,
-                        bildirimlerAktif: bildirimlerAktif,
-                        sesAktifOverride: bildirimSesiAktif,
-                      );
+                      unawaited(_vakitBildirimleriniSenkronizeEt());
                     },
                     onBildirimSesiDegisti: (sesAcik) {
                       setState(() => bildirimSesiAktif = sesAcik);
@@ -1467,7 +1459,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                         diniGunHatirlaticiAktif = dAcik;
                         if (dAcik) _diniGunHatirlaticiGonderildi = false;
                       });
-                      if (dAcik) _diniGunHatirlaticiKontrolEt();
+                      if (dAcik) unawaited(_diniGunHatirlaticiKontrolEt());
                     },
                     onVakitBildirimDegisti: (vakit, durum) {
                       setState(() => vakitBildirimleri[vakit] = durum);

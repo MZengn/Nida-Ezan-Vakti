@@ -1,11 +1,15 @@
 package com.nida.ezan_vakti
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
@@ -20,7 +24,7 @@ class MainActivity : FlutterActivity() {
     private val deleteAction = "com.nida.ezan_vakti.ACTION_BILDIRIM_SILINDI"
 
     private var sonBildirimId: Int = 8801
-    private var sonKanalId: String = "nida_kalici_vakit_sayaci_v32"
+    private var sonKanalId: String = "nida_kalici_vakit_sayaci_v33"
     private var sonKanalAdi: String = "Vakit Sayaç Şeridi"
     private var sonIkonAdi: String = "ic_cami_siluet"
     private var sonKalanDakika: Int = -1
@@ -92,64 +96,137 @@ class MainActivity : FlutterActivity() {
         return arr
     }
 
+    private fun alarmKanaliniGarantile(
+        kanalId: String,
+        kanalAdi: String,
+        rawSesAdi: String?,
+        sesAcik: Boolean = true,
+        yenidenOlustur: Boolean = false
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        if (yenidenOlustur) {
+            try {
+                manager.deleteNotificationChannel(kanalId)
+            } catch (_: Exception) {
+            }
+        } else if (manager.getNotificationChannel(kanalId) != null) {
+            return
+        }
+
+        val importance = if (sesAcik) {
+            NotificationManager.IMPORTANCE_HIGH
+        } else {
+            NotificationManager.IMPORTANCE_DEFAULT
+        }
+
+        val channel = NotificationChannel(kanalId, kanalAdi, importance).apply {
+            description = "Namaz vakitlerine kalan süre ve vakit giriş uyarıları"
+            enableVibration(true)
+            enableLights(true)
+            setShowBadge(true)
+            if (!sesAcik) {
+                setSound(null, null)
+            } else if (!rawSesAdi.isNullOrBlank()) {
+                val resId = resources.getIdentifier(rawSesAdi, "raw", packageName)
+                val soundUri = if (resId != 0) {
+                    Uri.parse("android.resource://$packageName/$resId")
+                } else {
+                    Uri.parse("android.resource://$packageName/raw/$rawSesAdi")
+                }
+                val audioAttrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                setSound(soundUri, audioAttrs)
+            }
+        }
+        manager.createNotificationChannel(channel)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
-                if (call.method == "kaliciVakitBildirimiGuncelle") {
-                    try {
-                        val args = call.arguments as? Map<*, *>
-                        val bildirimId = (args?.get("bildirimId") as? Int) ?: 8801
-                        val kanalId = (args?.get("kanalId") as? String)
-                            ?: "nida_kalici_vakit_sayaci_v32"
-                        val kanalAdi = (args?.get("kanalAdi") as? String)
-                            ?: "Vakit Sayaç Şeridi"
-                        val ikonAdi = (args?.get("ikonAdi") as? String)
-                            ?: "ic_cami_siluet"
-                        val kalanDakika = (args?.get("kalanDakika") as? Number)?.toInt() ?: -1
-                        val kalanSure = (args?.get("kalanSure") as? String) ?: ""
-                        val hedefEpochMs = (args?.get("hedefEpochMs") as? Number)?.toLong() ?: 0L
-                        val sehir = (args?.get("sehir") as? String) ?: "Nida"
-                        val aktifVakit = (args?.get("aktifVakit") as? String) ?: ""
-                        val aktifRenkArgb = (args?.get("aktifRenkArgb") as? Number)?.toInt()
-                            ?: Color.parseColor("#FBBF24")
-                        val vakitlerListesi = (args?.get("vakitler") as? List<*>) ?: emptyList<Any>()
-                        val vakitlerArr = haritadanJsonDiziOlustur(vakitlerListesi)
+                when (call.method) {
+                    "kaliciVakitBildirimiGuncelle" -> {
+                        try {
+                            val args = call.arguments as? Map<*, *>
+                            val bildirimId = (args?.get("bildirimId") as? Int) ?: 8801
+                            val kanalId = (args?.get("kanalId") as? String)
+                                ?: "nida_kalici_vakit_sayaci_v33"
+                            val kanalAdi = (args?.get("kanalAdi") as? String)
+                                ?: "Vakit Sayaç Şeridi"
+                            val ikonAdi = (args?.get("ikonAdi") as? String)
+                                ?: "ic_cami_siluet"
+                            val kalanDakika = (args?.get("kalanDakika") as? Number)?.toInt() ?: -1
+                            val kalanSure = (args?.get("kalanSure") as? String) ?: ""
+                            val hedefEpochMs = (args?.get("hedefEpochMs") as? Number)?.toLong() ?: 0L
+                            val sehir = (args?.get("sehir") as? String) ?: "Nida"
+                            val aktifVakit = (args?.get("aktifVakit") as? String) ?: ""
+                            val aktifRenkArgb = (args?.get("aktifRenkArgb") as? Number)?.toInt()
+                                ?: Color.parseColor("#FBBF24")
+                            val vakitlerListesi = (args?.get("vakitler") as? List<*>) ?: emptyList<Any>()
+                            val vakitlerArr = haritadanJsonDiziOlustur(vakitlerListesi)
 
-                        bildirimAktifMi = true
-                        sonBildirimId = bildirimId
-                        sonKanalId = kanalId
-                        sonKanalAdi = kanalAdi
-                        sonIkonAdi = ikonAdi
-                        sonKalanDakika = kalanDakika
-                        sonKalanSure = kalanSure
-                        sonHedefEpochMs = hedefEpochMs
-                        sonSehir = sehir
-                        sonAktifVakit = aktifVakit
-                        sonAktifRenkArgb = aktifRenkArgb
-                        sonVakitler = vakitlerArr
+                            bildirimAktifMi = true
+                            sonBildirimId = bildirimId
+                            sonKanalId = kanalId
+                            sonKanalAdi = kanalAdi
+                            sonIkonAdi = ikonAdi
+                            sonKalanDakika = kalanDakika
+                            sonKalanSure = kalanSure
+                            sonHedefEpochMs = hedefEpochMs
+                            sonSehir = sehir
+                            sonAktifVakit = aktifVakit
+                            sonAktifRenkArgb = aktifRenkArgb
+                            sonVakitler = vakitlerArr
 
-                        VakitAlarmReceiver.durumKaydetVeAlarmKur(
-                            context = applicationContext,
-                            bildirimId = bildirimId,
-                            kanalId = kanalId,
-                            kanalAdi = kanalAdi,
-                            ikonAdi = ikonAdi,
-                            kalanDakika = kalanDakika,
-                            kalanSure = kalanSure,
-                            hedefEpochMs = hedefEpochMs,
-                            sehir = sehir,
-                            aktifVakit = aktifVakit,
-                            aktifRenkArgb = aktifRenkArgb,
-                            vakitler = vakitlerArr
-                        )
-                        result.success(true)
-                    } catch (e: Exception) {
-                        result.error("BILDIRIM_HATASI", e.message, null)
+                            VakitAlarmReceiver.durumKaydetVeAlarmKur(
+                                context = applicationContext,
+                                bildirimId = bildirimId,
+                                kanalId = kanalId,
+                                kanalAdi = kanalAdi,
+                                ikonAdi = ikonAdi,
+                                kalanDakika = kalanDakika,
+                                kalanSure = kalanSure,
+                                hedefEpochMs = hedefEpochMs,
+                                sehir = sehir,
+                                aktifVakit = aktifVakit,
+                                aktifRenkArgb = aktifRenkArgb,
+                                vakitler = vakitlerArr
+                            )
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("BILDIRIM_HATASI", e.message, null)
+                        }
                     }
-                } else {
-                    result.notImplemented()
+
+                    "alarmKanaliniHazirla" -> {
+                        try {
+                            val args = call.arguments as? Map<*, *>
+                            val kanalId = (args?.get("kanalId") as? String)
+                                ?: "namaz_alarm_varsayilan_v5"
+                            val kanalAdi = (args?.get("kanalAdi") as? String)
+                                ?: "Namaz Alarmları"
+                            val rawSesAdi = args?.get("rawSesAdi") as? String
+                            val sesAcik = (args?.get("sesAcik") as? Boolean) ?: true
+                            val yenidenOlustur = (args?.get("yenidenOlustur") as? Boolean) ?: false
+                            alarmKanaliniGarantile(
+                                kanalId = kanalId,
+                                kanalAdi = kanalAdi,
+                                rawSesAdi = rawSesAdi,
+                                sesAcik = sesAcik,
+                                yenidenOlustur = yenidenOlustur
+                            )
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("KANAL_HATASI", e.message, null)
+                        }
+                    }
+
+                    else -> result.notImplemented()
                 }
             }
     }

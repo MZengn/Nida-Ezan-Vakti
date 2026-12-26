@@ -9,6 +9,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.widget.RemoteViews
@@ -44,7 +46,7 @@ class VakitAlarmReceiver : BroadcastReceiver() {
             bildirimVakitSeridiniGoster(
                 context = ctx,
                 bildirimId = 8801,
-                kanalId = "nida_kalici_vakit_sayaci_v33",
+                kanalId = KALICI_KANAL_ID,
                 kanalAdi = "Vakit Sayaç Şeridi",
                 ikonAdi = "ic_cami_siluet",
                 kalanDakika = kalanDakika,
@@ -68,16 +70,17 @@ class VakitAlarmReceiver : BroadcastReceiver() {
             val bildirimKey = "${gunKey}_$girenVakit"
             val sonBildirilen = prefs.getString("flutter.sonGirenVakitBildirimi", "") ?: ""
             val sesAcik = prefs.getBoolean("flutter.bildirimSesiAktif", true)
+            val seciliSesId = prefs.getString("flutter.bildirimSesiSecimi", "varsayilan") ?: "varsayilan"
             if (girenVakit.isNotEmpty() && sonBildirilen != bildirimKey) {
                 prefs.edit().putString("flutter.sonGirenVakitBildirimi", bildirimKey).apply()
-                vakitGirisBildirimiGonder(ctx, girenVakit, sesAcik)
+                vakitGirisBildirimiGonder(ctx, girenVakit, sesAcik, seciliSesId)
             }
         }
 
         durumKaydetVeAlarmKur(
             context = ctx,
             bildirimId = 8801,
-            kanalId = "nida_kalici_vakit_sayaci_v33",
+            kanalId = KALICI_KANAL_ID,
             kanalAdi = "Vakit Sayaç Şeridi",
             ikonAdi = "ic_cami_siluet",
             kalanDakika = hesap.kalanDakika,
@@ -98,9 +101,12 @@ class VakitAlarmReceiver : BroadcastReceiver() {
     )
 
     companion object {
+        private const val KALICI_KANAL_ID = "nida_kalici_vakit_sayaci_v33"
+        private const val KANAL_SURUMU = "v5"
         private const val ACTION_TETIK = "com.nida.ezan_vakti.ACTION_VAKIT_ALARM_TETIK"
         private const val ACTION_SILINDI = "com.nida.ezan_vakti.ACTION_BILDIRIM_SILINDI"
         private val SIRALI_VAKITLER = listOf("İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı")
+        private val OZEL_SESLER = setOf("bildirimsesi1", "bildirimsesi2", "bildirimsesi3", "bildirimsesi4")
 
         fun durumKaydetVeAlarmKur(
             context: Context,
@@ -302,6 +308,7 @@ class VakitAlarmReceiver : BroadcastReceiver() {
                 .setOngoing(true)
                 .setAutoCancel(false)
                 .setOnlyAlertOnce(true)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setDeleteIntent(deletePendingIntent)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -333,14 +340,46 @@ class VakitAlarmReceiver : BroadcastReceiver() {
             return sonGiren
         }
 
-        private fun vakitGirisBildirimiGonder(context: Context, vakitAdi: String, sesAcik: Boolean) {
+        private fun vakitGirisBildirimiGonder(
+            context: Context,
+            vakitAdi: String,
+            sesAcik: Boolean,
+            seciliSesId: String
+        ) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val kanalId = if (sesAcik) "namaz_alarm_kanal_sesli" else "namaz_alarm_kanal_sessiz"
-            val kanalAdi = if (sesAcik) "Namaz Alarmları (Sesli)" else "Namaz Alarmları (Sessiz)"
+            val ozelSesMi = sesAcik && OZEL_SESLER.contains(seciliSesId)
+            val kanalId = when {
+                !sesAcik -> "namaz_alarm_sessiz_$KANAL_SURUMU"
+                ozelSesMi -> "namaz_alarm_${seciliSesId}_$KANAL_SURUMU"
+                else -> "namaz_alarm_varsayilan_$KANAL_SURUMU"
+            }
+            val kanalAdi = when {
+                !sesAcik -> "Namaz Alarmları (Sessiz)"
+                ozelSesMi -> "Namaz Alarmları ($seciliSesId)"
+                else -> "Namaz Alarmları (Cihaz Varsayılan Sesi)"
+            }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(kanalId) == null) {
                 val importance = if (sesAcik) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT
-                val ch = NotificationChannel(kanalId, kanalAdi, importance)
+                val ch = NotificationChannel(kanalId, kanalAdi, importance).apply {
+                    enableVibration(true)
+                    enableLights(true)
+                    if (!sesAcik) {
+                        setSound(null, null)
+                    } else if (ozelSesMi) {
+                        val resId = context.resources.getIdentifier(seciliSesId, "raw", context.packageName)
+                        val soundUri = if (resId != 0) {
+                            Uri.parse("android.resource://${context.packageName}/$resId")
+                        } else {
+                            Uri.parse("android.resource://${context.packageName}/raw/$seciliSesId")
+                        }
+                        val attrs = AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                        setSound(soundUri, attrs)
+                    }
+                }
                 manager.createNotificationChannel(ch)
             }
 
@@ -350,7 +389,9 @@ class VakitAlarmReceiver : BroadcastReceiver() {
                 .setContentTitle("$vakitAdi Vakti 🕌")
                 .setContentText("$vakitAdi vakti girdi, Allah kabul etsin. 🕌")
                 .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setPriority(if (sesAcik) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
 
             manager.notify(vakitAdi.hashCode(), builder.build())
         }
