@@ -1,2 +1,4 @@
--keep class com.nida.ezanvakti.EzanWidgetProvider { *; }
+-keep class com.nida.ezan_vakti.EzanWidgetProvider { *; }
+-keep class com.nida.ezan_vakti.CamiMiniWidgetProvider { *; }
+-keep class com.nida.ezan_vakti.VakitAlarmReceiver { *; }
 -keep class androidx.work.** { *; }

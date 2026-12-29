@@ -208,6 +208,7 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
 
     final onaylananSes = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: widget.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
@@ -215,85 +216,94 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Bildirim Sesi Seç',
-                    style: TextStyle(
-                      color: widget.textColor,
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Sese dokunduğunda dinlersin; onayladığında bildirim gönderilmez.',
-                    style: TextStyle(
-                      color: widget.textColor.withValues(alpha: 0.7),
-                      fontSize: 12.5,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ...BildirimServisi.sesSecenekleri.entries.map((entry) {
-                    final secili = geciciSecim == entry.key;
-                    return ListTile(
-                      leading: Radio<String>(
-                        value: entry.key,
-                        groupValue: geciciSecim,
-                        activeColor: widget.accentColor,
-                        onChanged: (val) async {
-                          if (val == null) return;
-                          setModalState(() => geciciSecim = val);
-                          await _onizlemeCal(val);
-                        },
-                      ),
-                      title: Text(
-                        entry.value,
+            return SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.85,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bildirim Sesi Seç',
                         style: TextStyle(
                           color: widget.textColor,
-                          fontWeight: secili ? FontWeight.bold : FontWeight.normal,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                      subtitle: Text(
-                        entry.key,
+                      const SizedBox(height: 4),
+                      Text(
+                        'Sese dokunduğunda dinlersin; onayladığında bildirim gönderilmez.',
                         style: TextStyle(
-                          color: widget.textColor.withValues(alpha: 0.55),
-                          fontSize: 11.5,
+                          color: widget.textColor.withValues(alpha: 0.7),
+                          fontSize: 12.5,
                         ),
                       ),
-                      onTap: () async {
-                        setModalState(() => geciciSecim = entry.key);
-                        await _onizlemeCal(entry.key);
-                      },
-                    );
-                  }),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: widget.accentColor,
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                      const SizedBox(height: 12),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: BildirimServisi.sesSecenekleri.entries.map((entry) {
+                              final secili = geciciSecim == entry.key;
+                              return ListTile(
+                                dense: true,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                                leading: Radio<String>(
+                                  value: entry.key,
+                                  groupValue: geciciSecim,
+                                  activeColor: widget.accentColor,
+                                  onChanged: (val) async {
+                                    if (val == null) return;
+                                    setModalState(() => geciciSecim = val);
+                                    await _onizlemeCal(val);
+                                  },
+                                ),
+                                title: Text(
+                                  entry.value,
+                                  style: TextStyle(
+                                    color: widget.textColor,
+                                    fontWeight: secili ? FontWeight.bold : FontWeight.normal,
+                                  ),
+                                ),
+                                onTap: () async {
+                                  setModalState(() => geciciSecim = entry.key);
+                                  await _onizlemeCal(entry.key);
+                                },
+                              );
+                            }).toList(),
+                          ),
                         ),
                       ),
-                      onPressed: () async {
-                        await _onizlemeDurdur();
-                        if (ctx.mounted) Navigator.pop(ctx, geciciSecim);
-                      },
-                      child: const Text(
-                        'Bu Sesi Aktifleştir',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: widget.accentColor,
+                            foregroundColor: Colors.black,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () async {
+                            await _onizlemeDurdur();
+                            if (ctx.mounted) Navigator.pop(ctx, geciciSecim);
+                          },
+                          child: const Text(
+                            'Bu Sesi Aktifleştir',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             );
           },
@@ -769,22 +779,6 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                   ),
                 Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 SwitchListTile(
-                  secondary: Icon(Icons.mosque, color: widget.accentColor),
-                  title: Text('Dini Gün Hatırlatıcısı', style: TextStyle(color: widget.textColor)),
-                  subtitle: Text(
-                    'Yaklaşan kandil ve bayramlarda uyarı göster',
-                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
-                  ),
-                  value: diniGunHatirlaticiAktif,
-                  activeThumbColor: widget.accentColor,
-                  onChanged: (val) async {
-                    setState(() => diniGunHatirlaticiAktif = val);
-                    await _anahtarAyariKaydet('diniGunHatirlaticiAktif', val);
-                    widget.onDiniGunHatirlaticiDegisti?.call(val);
-                  },
-                ),
-                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
-                SwitchListTile(
                   secondary: Icon(
                     bildirimSesiAktif ? Icons.volume_up : Icons.volume_off,
                     color: widget.accentColor,
@@ -814,10 +808,18 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
                         : 'Ses kapalı (seçmek için dokun)',
                     style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
                   ),
-                  trailing: Icon(
-                    Icons.arrow_forward_ios,
-                    size: 16,
-                    color: widget.textColor.withValues(alpha: 0.5),
+                  trailing: FilledButton.tonal(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: widget.accentColor.withValues(alpha: 0.18),
+                      foregroundColor: widget.accentColor,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: _bildirimSesiSeciciAc,
+                    child: const Text(
+                      'Seç',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                    ),
                   ),
                   onTap: _bildirimSesiSeciciAc,
                 ),
@@ -854,6 +856,22 @@ class _AyarlarSayfasiState extends State<AyarlarSayfasi> {
             ),
             child: Column(
               children: [
+                SwitchListTile(
+                  secondary: Icon(Icons.mosque, color: widget.accentColor),
+                  title: Text('Dini Gün Hatırlatıcısı', style: TextStyle(color: widget.textColor)),
+                  subtitle: Text(
+                    'Yaklaşan kandil ve bayramlarda uyarı göster',
+                    style: TextStyle(color: widget.textColor.withValues(alpha: 0.65), fontSize: 12),
+                  ),
+                  value: diniGunHatirlaticiAktif,
+                  activeThumbColor: widget.accentColor,
+                  onChanged: (val) async {
+                    setState(() => diniGunHatirlaticiAktif = val);
+                    await _anahtarAyariKaydet('diniGunHatirlaticiAktif', val);
+                    widget.onDiniGunHatirlaticiDegisti?.call(val);
+                  },
+                ),
+                Divider(height: 1, color: widget.textColor.withValues(alpha: 0.1)),
                 SwitchListTile(
                   secondary: Icon(Icons.menu_book, color: widget.accentColor),
                   title: Text('Günün Ayeti Kartı', style: TextStyle(color: widget.textColor)),
